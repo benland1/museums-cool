@@ -32,6 +32,7 @@
   uniform float uEm, uSpec, uAO, uMode, uDim, uOp; uniform vec3 uAmb;
   uniform sampler2D uD; uniform float uPom; uniform vec3 uTR; uniform vec2 uWH; uniform int uSteps;
   uniform float uInner; uniform vec4 uFogC; uniform vec2 uFogR;
+  uniform float uTime; uniform vec4 uFlow, uWater, uTw, uDap;
   uniform float uHDR, uEmK, uUVS, uNS; uniform sampler2D uN; uniform vec4 uRoom; uniform vec2 uRoomY;
   out vec4 o;
   vec3 outC(vec3 lin){ return uHDR>0.5 ? lin : pow(clamp(lin,0.0,1.0),vec3(1.0/2.2)); }
@@ -39,10 +40,21 @@
     vec3 dp1=dFdx(p), dp2=dFdy(p); vec2 du1=dFdx(uv), du2=dFdy(uv);
     vec3 a=cross(dp2,N), b=cross(N,dp1), T=a*du1.x+b*du2.x, B=a*du1.y+b*du2.y; float k=inversesqrt(max(1e-12,max(dot(T,T),dot(B,B))));
     return normalize(mat3(T*k,B*k,N)*m); }
+  float hsh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+  float vnz(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y); }
+  float band(float v,float a,float b){ return smoothstep(a-0.03,a+0.03,v)*(1.0-smoothstep(b-0.03,b+0.03,v)); }
   void main(){
     if(uInner>0.5){
-      vec4 t=texture(uT,vUV); if(t.a<0.01) discard;          // a cut-out layer: transparent where nearer or farther things are
+      // the paint moves a little: strokes sway, water ripples, lights pulse (uv is mirrored outside the picture)
+      vec2 uv=vUV, m=1.0-abs(1.0-mod(vUV,2.0)); float T=uTime;
+      float fa=uFlow.x+uFlow.y*band(m.y,uFlow.z,uFlow.w);
+      if(fa>0.0){ vec2 q=m*vec2(5.0,5.0); vec2 d=vec2(vnz(q+vec2(T*0.16,T*0.07))-0.5, vnz(q+vec2(31.7-T*0.11,17.3+T*0.13))-0.5)+0.5*vec2(vnz(q*2.3+vec2(-T*0.21,9.1))-0.5, vnz(q*2.3+vec2(4.7,T*0.19))-0.5); uv+=d*fa; }
+      if(uWater.z>0.0){ float wm=band(m.y,uWater.x,uWater.y), near=0.35+0.65*clamp((m.y-uWater.x)/max(0.01,uWater.y-uWater.x),0.0,1.0), k=90.0/(0.4+near);
+        uv.x+=uWater.z*wm*near*sin(m.y*k+T*1.9+sin(m.x*11.0+T*0.5)*2.2); uv.y+=uWater.z*0.3*wm*near*sin(m.x*37.0+T*1.3+m.y*20.0); }
+      vec4 t=texture(uT,uv); if(t.a<0.01) discard;          // a cut-out layer: transparent where nearer or farther things are
       vec3 c=pow(t.rgb,vec3(2.2)); float dist=length(uCam-vP);
+      if(uTw.x>0.0){ float l=max(t.r,max(t.g,t.b)), sp=smoothstep(uTw.w,uTw.w+0.22,l)*band(m.y,uTw.y,uTw.z); c*=1.0+uTw.x*sp*sin(T*2.1+vnz(m*13.0)*18.0); }
+      if(uDap.z>0.0){ c*=1.0+uDap.z*band(m.y,uDap.x,uDap.y)*(vnz(m*uDap.w+vec2(T*0.23,T*0.17))+0.5*vnz(m*uDap.w*2.1-vec2(T*0.31,T*0.12))-0.75)*1.6; }
       float f=max(smoothstep(uFogR.x,uFogR.y,dist)*uFogC.a, clamp(vN.y,0.0,1.0));
       c=mix(c,pow(uFogC.rgb,vec3(2.2)),f); o=vec4(outC(c*uDim),t.a); return; }
     vec2 uv=vUV; float dd=1.0;
@@ -638,17 +650,71 @@
     const cand = []; for (let i = 4; i < HB - 4; i++) if (hist[i] <= hist[i - 1] && hist[i] <= hist[i + 1]) cand.push(i); cand.sort((p, q) => hist[p] - hist[q]);
     const cuts = []; for (const c of cand) { if (cuts.length >= 4) break; if (cuts.every(k => Math.abs(k - c) >= 7)) cuts.push(c); }
     if (cuts.length < 2) { const sorted = Float32Array.from(Dp).sort(); [0.3, 0.55, 0.8].forEach(q => { const b = Math.round(sorted[Math.floor(q * (n - 1))] * HB); if (cuts.every(k => Math.abs(k - b) >= 5)) cuts.push(b); }); }
-    const cv2 = cuts.map(c => (c + 0.5) / HB).sort((p, q) => p - q), K = cv2.length + 1, bin = new Uint8Array(n);
+    const cv2 = cuts.map(c => (c + 0.5) / HB).sort((p, q) => p - q), bin = new Uint8Array(n); let K = cv2.length + 1, bands = null;
     for (let i = 0; i < n; i++) { let b = 0; while (b < cv2.length && Dp[i] >= cv2[b]) b++; bin[i] = b; }
     const dmin = 1 / IN.F, mult = d => 1 / (dmin + d * (1 - dmin)), Hp = 2 * IN.D * Math.tan(IN.fov / 2), Wp = Hp * a, M = 0.45;
+    /* A real scene, where the picture gives us a horizon: the painter's eye is a camera at eye height above flat ground.
+       Every row below the horizon then has a known distance to the ground, which calibrates the depth map into metres. */
+    const SC = (typeof SCENE !== 'undefined' && SCENE[w.id]) || {}; let MT = null;
+    if (SC.hz != null) { const T = Math.tan((SC.fov || 40) * Math.PI / 360), e = SC.eye || 1.6, far = SC.far || 80, hz = SC.hz; let A, B;
+      if (SC.near) { B = 1 / far; A = 1 / SC.near - B; }
+      else { const xs = [], ys = [], row = new Float32Array(Math.ceil(TW / 3));
+        for (let y = Math.ceil((hz + 0.05) * TH); y < TH; y += 2) { let c = 0; for (let x = 0; x < TW; x += 3) row[c++] = Dp[y * TW + x]; const r = row.subarray(0, c).slice().sort(); xs.push(r[Math.floor(c * 0.12)]); ys.push(((y + 0.5) / TH - hz) * 2 * T / e); }
+        const wts = xs.map(() => 1); A = 0; B = 1 / far;
+        if (xs.length > 6) for (let it = 0; it < 8; it++) { let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0; xs.forEach((x, i) => { const q = wts[i]; sw += q; sx += q * x; sy += q * ys[i]; sxx += q * x * x; sxy += q * x * ys[i]; });
+          const den = sw * sxx - sx * sx; if (Math.abs(den) < 1e-9) break; A = (sw * sxy - sx * sy) / den; B = (sy - A * sx) / sw;
+          xs.forEach((x, i) => { const r = (ys[i] - (A * x + B)) / Math.max(0.02, ys[i]); wts[i] = 1 / (1 + (r / 0.25) * (r / 0.25) * (r < 0 ? 4 : 1)); }); }
+        if (!(A > 0)) { B = 1 / far; A = 1 / 4 - B; } }
+      const inv = d => Math.max(1 / far, A * d + B), sorted = Float32Array.from(Dp).sort(), zn = 1 / inv(sorted[Math.floor(n * 0.97)]), zm = 1 / inv(sorted[Math.floor(n * 0.5)]);
+      const aT = Math.atan(hz * 2 * T), aB = Math.atan((hz - 1) * 2 * T), reach = SC.reach || Math.max(0.5, zn * 0.42);
+      MT = { T, e, hz, far, inv, A, B, zn, zm, p0: (aT + aB) / 2, half: (aT - aB) / 2, reach, xh: SC.side || reach * 0.45 }; }
+    if (MT) { /* the scene's own layers: 0 the far distance and sky, 1 the ground, 2+ whatever stands up from the ground */
+      const gk = 2 * MT.T / MT.e, oh = new Float32Array(48); let on = 0;
+      const forced = new Uint8Array(n);
+      (SC.up || []).forEach(([u0, v0, u1, v1, tone]) => { // a figure the depth map missed: stand it up where its feet touch the ground
+        const x0 = Math.round(u0 * TW), x1 = Math.round(u1 * TW), y0 = Math.round(v0 * TH), y1 = Math.min(TH - 1, Math.round(v1 * TH)), dF = Math.min(1, Math.max(0, ((v1 - MT.hz) * gk - MT.B) / MT.A)), L = i => P[i * 4] * 0.3 + P[i * 4 + 1] * 0.6 + P[i * 4 + 2] * 0.1;
+        let m = 0, c = 0; for (let x = x0; x < x1; x++) { m += L(y0 * TW + x) + L(y1 * TW + x); c += 2; } for (let y = y0; y < y1; y++) { m += L(y * TW + x0) + L(y * TW + x1 - 1); c += 2; } m /= c;
+        const hit = new Uint8Array(n); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * TW + x, l = L(i); if (tone === 'light' ? l > m * 1.15 : l < m * 0.85) hit[i] = 1; }
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { let c2 = 0; for (let b = -2; b <= 2; b++) for (let a2 = -2; a2 <= 2; a2++) c2 += hit[Math.min(TH - 1, Math.max(0, y + b)) * TW + Math.min(TW - 1, Math.max(0, x + a2))]; if (c2 >= 5) { const i = y * TW + x; forced[i] = 1; Dp[i] = dF; } } });
+      const endRun = (x, y0, y1) => { const len = y1 - y0 + 1; if (len < 4) return; const q = Math.max(2, Math.min(6, len >> 2)); let dB = 0, dT = 0; for (let j = 0; j < q; j++) { dB += Dp[(y1 - j) * TW + x]; dT += Dp[(y0 + j) * TW + x]; } dB /= q; dT /= q;
+        const r = MT.inv(dT) / MT.inv(dB); if (r > 0.6 && r < 1.5) for (let y = y0; y <= y1; y++) if (!forced[y * TW + x]) Dp[y * TW + x] = dB; };   // upright things stand at the distance of their feet; slopes keep their slope
+      for (let x = 0; x < TW; x++) { let obj = false, izo = 0, rs = -1; // down each column: what stands up keeps its own distance, right down to its feet
+        for (let y = 0; y < TH; y++) { const gv = ((y + 0.5) / TH - MT.hz) * gk, i = y * TW + x, iz = MT.inv(Dp[i]); let b;
+          if (forced[i]) b = 2; else if (gv <= 0) { b = iz > 2.2 / MT.far ? 2 : 0; obj = false; }
+          else if (SC.flat) b = 1; else if (iz > gv * 1.3) { b = 2; izo = obj ? izo * 0.9 + iz * 0.1 : iz; obj = true; }
+          else if (obj && iz < izo * 1.12 && iz > izo * 0.8) b = 2; else { b = 1; obj = false; }
+          if (gv <= 0 && b === 2) { obj = true; izo = iz; }
+          bin[i] = b; if (b === 2 && rs < 0) rs = y; else if (b !== 2 && rs >= 0) { endRun(x, rs, y - 1); rs = -1; } }
+        if (rs >= 0) endRun(x, rs, TH - 1); }
+      for (let i = 0; i < n; i++) if (bin[i] === 2) { oh[Math.min(47, (Dp[i] * 48) | 0)]++; on++; }
+      const oc = []; if (on > n * 0.01) { for (let pass = 0; pass < 2; pass++) { const c = oh.slice(); for (let i = 0; i < 48; i++) oh[i] = ((c[i - 1] || 0) + c[i] * 2 + (c[i + 1] || 0)) / 4; }
+        let lo2 = 0, hi2 = 47; while (lo2 < 47 && oh[lo2] < on * 0.002) lo2++; while (hi2 > 0 && oh[hi2] < on * 0.002) hi2--; const mean = on / Math.max(1, hi2 - lo2 + 1), cd = [];
+        for (let i = lo2 + 3; i <= hi2 - 3; i++) if (oh[i] <= oh[i - 1] && oh[i] <= oh[i + 1] && oh[i] < mean * 0.6) cd.push(i); cd.sort((p, q) => oh[p] - oh[q]);
+        for (const c of cd) { if (oc.length >= 3) break; if (oc.every(k => Math.abs(k - c) >= 5)) oc.push(c); } }
+      const ocv = oc.map(c => (c + 0.5) / 48).sort((p, q) => p - q); if (ocv.length) for (let i = 0; i < n; i++) if (bin[i] === 2) { let b = 0; while (b < ocv.length && Dp[i] >= ocv[b]) b++; bin[i] = 2 + b; }
+      K = 3 + ocv.length; bands = [[0, 1], [0, 1]]; for (let b = 0; b <= ocv.length; b++) bands.push([b ? ocv[b - 1] : 0, b < ocv.length ? ocv[b] : 1]); }
+    const place = (u, v, d, k) => { // where a point of the picture sits in the scene
+      if (!MT) { const m = mult(d) * (1 + 0.004 * (K - k)); return [(u - 0.5) * Wp * m, (0.5 - v) * Hp * m, -IN.D * m]; }
+      const gv = (v - MT.hz) * 2 * MT.T / MT.e; let iz = k === 1 || v > 1 ? Math.max(gv, 1 / MT.far) : Math.max(MT.inv(d), gv);
+      const z = (1 + 0.004 * (K - k)) / iz; return [(u - 0.5) * 2 * MT.T * a * z, (MT.hz - v) * 2 * MT.T * z, -z]; };
+    const ownDepth = k => { // a layer's own depth, spread outward from its own pixels, so its edges do not lean back toward what is behind
+      const W1 = GW + 1, H1 = GH + 1, rg = new Float32Array(W1 * H1 * 3), wg = new Float32Array(W1 * H1);
+      for (let y = 0; y < TH; y += 2) for (let x = 0; x < TW; x += 2) { const i = y * TW + x; if (bin[i] !== k) continue; const j = Math.round(y / TH * GH) * W1 + Math.round(x / TW * GW); rg[j * 3] += Dp[i]; wg[j]++; }
+      for (let j = 0; j < W1 * H1; j++) if (wg[j] > 0) { rg[j * 3] /= wg[j]; wg[j] = 1; }
+      const o = new Float32Array(W1 * H1); for (let j = 0; j < o.length; j++) o[j] = wg[j] ? rg[j * 3] : -1;
+      for (let pass = 0; pass < 4; pass++) { const c = o.slice(); for (let y = 0; y < H1; y++) for (let x = 0; x < W1; x++) { const j = y * W1 + x, v0 = c[j]; if (v0 < 0) continue; let sum = v0 * 2, cn = 2;
+        for (const q of [x > 0 ? j - 1 : -1, x < W1 - 1 ? j + 1 : -1, y > 0 ? j - W1 : -1, y < H1 - 1 ? j + W1 : -1]) if (q >= 0 && c[q] >= 0 && Math.abs(c[q] - v0) < 0.1) { sum += c[q]; cn++; } o[j] = sum / cn; } }
+      for (let it = 0; it < W1 + H1; it++) { let left = 0; const c = o.slice(); for (let y = 0; y < H1; y++) for (let x = 0; x < W1; x++) { const j = y * W1 + x; if (c[j] >= 0) continue;
+        const m = Math.max(x > 0 ? c[j - 1] : -1, x < W1 - 1 ? c[j + 1] : -1, y > 0 ? c[j - W1] : -1, y < H1 - 1 ? c[j + W1] : -1); if (m >= 0) o[j] = m; else left++; } if (!left) break; }
+      for (let j = 0; j < o.length; j++) if (o[j] < 0) o[j] = 0; return o; };
     // a smoothed depth for gentle relief within each layer
-    const GW = Math.max(8, Math.round(TW / 8)), GH = Math.max(8, Math.round(TH / 8)), [, gx] = grid(GW + 1, GH + 1); gx.filter = 'blur(1px)'; gx.drawImage(w.depthImg, 0, 0, GW + 1, GH + 1);
+    const GS = MT ? 5 : 8, GW = Math.max(8, Math.round(TW / GS)), GH = Math.max(8, Math.round(TH / GS)), [, gx] = grid(GW + 1, GH + 1); gx.filter = 'blur(1px)'; gx.drawImage(w.depthImg, 0, 0, GW + 1, GH + 1);
     const gd = gx.getImageData(0, 0, GW + 1, GH + 1).data, G = new Float32Array((GW + 1) * (GH + 1)); for (let i = 0; i < G.length; i++) G[i] = gd[i * 4] / 255;
     const layers = [], small4 = 4, SW = Math.ceil(TW / small4), SH = Math.ceil(TH / small4), Rd = Math.ceil(0.06 * Math.max(TW, TH) / small4);
     let fogC = [0, 0, 0];
     for (let k = 0; k < K; k++) {
       let cnt = 0; for (let i = 0; i < n; i++) if (bin[i] === k) cnt++; if (cnt < n * 0.004 && k > 0) continue;
-      const lo = k === 0 ? 0 : cv2[k - 1], hi = k === K - 1 ? 1 : cv2[k], rgb = new Float32Array(n * 3), wt = new Float32Array(n);
+      const lo = bands ? bands[k][0] : k === 0 ? 0 : cv2[k - 1], hi = bands ? bands[k][1] : k === K - 1 ? 1 : cv2[k], Gk = MT && k > 1 ? ownDepth(k) : G, rgb = new Float32Array(n * 3), wt = new Float32Array(n);
       for (let i = 0; i < n; i++) { rgb[i * 3] = P[i * 4]; rgb[i * 3 + 1] = P[i * 4 + 1]; rgb[i * 3 + 2] = P[i * 4 + 2]; wt[i] = bin[i] === k ? 1 : 0; }
       const fill = pushPull(rgb, wt, TW, TH), al = new Float32Array(n);
       if (k === 0) al.fill(1);
@@ -667,16 +733,27 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const wrap = gl.MIRRORED_REPEAT; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
       if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
       // the layer's surface: on its rays from the eye, with relief kept inside the layer's own depth band
-      const eu = k === 0 ? Math.max(M, (2.7 / a - 1) / 2 + 0.25) : 0.14, ev = k === 0 ? Math.max(M, (2.7 * a - 1) / 2 + 0.25) : 0.14, nx = Math.round(GW * (1 + 2 * eu)), ny = Math.round(GH * (1 + 2 * ev)), V = new Float32Array((nx + 1) * (ny + 1) * 8), I = new Uint32Array(nx * ny * 6);
+      const eu = k === 0 || MT ? Math.max(M, (2.7 / a - 1) / 2 + 0.25) : 0.14, ev = k === 0 || MT ? Math.max(M, (2.7 * a - 1) / 2 + 0.25) : 0.14, nx = Math.round(GW * (1 + 2 * eu)), ny = Math.round(GH * (1 + 2 * ev)), V = new Float32Array((nx + 1) * (ny + 1) * 8), I = new Uint32Array(nx * ny * 6);
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = -eu + (1 + 2 * eu) * i / nx, v = -ev + (1 + 2 * ev) * j / ny;
-        const gx2 = Math.min(GW, Math.max(0, Math.round(u * GW))), gy2 = Math.min(GH, Math.max(0, Math.round(v * GH))), d = Math.min(hi, Math.max(lo, G[gy2 * (GW + 1) + gx2]));
-        const m = mult(d) * (1 + 0.004 * (K - k)), out = Math.max(0, -u, u - 1, -v, v - 1) / M;
-        V.set([(u - 0.5) * Wp * m, (0.5 - v) * Hp * m, -IN.D * m, 0, k === 0 ? Math.min(1, out * out * 1.6) : 0, 0, u, v], (j * (nx + 1) + i) * 8); }
+        const gx2 = Math.min(GW, Math.max(0, Math.round(u * GW))), gy2 = Math.min(GH, Math.max(0, Math.round(v * GH))), d = Math.min(hi, Math.max(lo, Gk[gy2 * (GW + 1) + gx2]));
+        const out = Math.max(0, -u, u - 1, -v, v - 1) / M, P3 = place(u, v, d, k);
+        V.set([P3[0], P3[1], P3[2], 0, MT ? Math.min(1, Math.pow(out * 2.6, 1.5)) : k === 0 ? Math.min(1, out * out * 1.6) : 0, 0, u, v], (j * (nx + 1) + i) * 8); }
       let q = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const kk = j * (nx + 1) + i; I.set([kk, kk + 1, kk + nx + 2, kk, kk + nx + 2, kk + nx + 1], q); q += 6; }
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
       [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([p, c, of]) => { gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, c, gl.FLOAT, false, 32, of); });
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.bindVertexArray(null);
-      layers.push({ vao, n: I.length, bufs: [vb, ib], tex: t }); }
+      layers.push({ vao, n: I.length, bufs: [vb, ib], tex: t });
+      if (k === 1 && MT && MT.hz < 1) { // the ground carries on under your feet, below the bottom of the picture
+        const ft = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ft); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, new ImageData(new Uint8ClampedArray(P.buffer.slice(0)), TW, TH)); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+        const fx = 40, fy = 28, v1 = 1.95, FV = new Float32Array((fx + 1) * (fy + 1) * 8), FI = new Uint32Array(fx * fy * 6);
+        for (let j = 0; j <= fy; j++) for (let i = 0; i <= fx; i++) { const u = -eu + (1 + 2 * eu) * i / fx, v = 0.999 + (v1 - 0.999) * Math.pow(j / fy, 1.6), P3 = place(u, Math.max(v, 1.0001), 0, 1), o2 = Math.max(Math.pow(Math.max(0, -u, u - 1) / M * 2.6, 1.5), Math.pow((v - 1) / (v1 - 1), 2) * 1.3);
+          FV.set([P3[0], P3[1], P3[2], 0, Math.min(1, o2), 0, u, v], (j * (fx + 1) + i) * 8); }
+        let q2 = 0; for (let j = 0; j < fy; j++) for (let i = 0; i < fx; i++) { const kk = j * (fx + 1) + i; FI.set([kk, kk + 1, kk + fx + 2, kk, kk + fx + 2, kk + fx + 1], q2); q2 += 6; }
+        const fvao = gl.createVertexArray(); gl.bindVertexArray(fvao); const fvb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fvb); gl.bufferData(gl.ARRAY_BUFFER, FV, gl.STATIC_DRAW);
+        [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([p, c, of]) => { gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, c, gl.FLOAT, false, 32, of); });
+        const fib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, fib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, FI, gl.STATIC_DRAW); gl.bindVertexArray(null);
+        layers.push({ vao: fvao, n: FI.length, bufs: [fvb, fib], tex: ft }); } }
     { // a soft dark window at the picture plane: you look through the frame, and the cut edges of the layers never show
       const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'), id = x.createImageData(S, S), fu = 0.035 / a * Math.min(a, 1), fv = 0.035 * Math.max(a, 1) / Math.max(a, 1);
       for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const u = (i + 0.5) / S, v = (j + 0.5) / S, e = Math.min(Math.min(u, 1 - u) / Math.max(fu, 0.02), Math.min(v, 1 - v) / Math.max(fv, 0.02)) - 0.25, q = 1 - Math.min(1, Math.max(0, e)), o = (j * S + i) * 4;
@@ -690,13 +767,18 @@
       [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([p, c, of]) => { gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, c, gl.FLOAT, false, 32, of); });
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(Ix), gl.STATIC_DRAW); gl.bindVertexArray(null);
       var win = { vao, n: Ix.length, bufs: [vb, ib], tex: t }; }
-    return { w, a, Wp, Hp, layers, win, fog: fogC, cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }, tyaw: 0, tpitch: 0, idle: 0, t: 0 }; }
+    const p0 = MT ? MT.p0 : 0;
+    return { w, a, Wp, Hp, layers, win, fog: fogC, MT, SC, p0, cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: p0 }, tyaw: 0, tpitch: p0, idle: 0, t: 0 }; }
   function freeInner(I) { [...I.layers, I.win].forEach(L => { gl.deleteVertexArray(L.vao); L.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteTexture(L.tex); }); }
   const fitK = (a, aspect) => Math.min(1.8, Math.max(1, Math.sqrt(a / aspect)));   // whole picture in view; on a narrow screen, step back a little
-  function innerFov(aspect) { return 2 * Math.atan(Math.tan(IN.fov / 2) * fitK(inner.a, aspect) * 1.02); }
+  function innerFov(aspect) { return 2 * Math.atan(Math.tan(inner.MT ? inner.MT.half : IN.fov / 2) * fitK(inner.a, aspect) * 1.02); }
   function innerStep(dt) { const I = inner, c = I.cam; I.t += dt; I.idle += dt;
     const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - G.joy.y, st = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + G.joy.x;
     if (keys.ArrowLeft) I.tyaw -= 0.8 * dt; if (keys.ArrowRight) I.tyaw += 0.8 * dt;
+    if (I.MT) { const R = I.MT; if (Math.abs(f) + Math.abs(st) > 0.05) { I.idle = 0; const sp = 1.3; c.x += (Math.sin(c.yaw) * f + Math.cos(c.yaw) * st) * sp * dt; c.z += (-Math.cos(c.yaw) * f + Math.sin(c.yaw) * st) * sp * dt; walked(dt * 1.2); }
+      else if (I.idle > 2.2) { c.z += (-R.reach * 0.3 - c.z) * Math.min(1, dt * 0.1); I.tyaw = Math.sin(I.t * 0.23) * 0.09; I.tpitch = I.p0 + Math.sin(I.t * 0.17) * 0.03; c.x += (Math.sin(I.t * 0.19) * R.xh * 0.25 - c.x) * Math.min(1, dt * 0.3); }
+      c.x = Math.max(-R.xh, Math.min(R.xh, c.x)); c.z = Math.max(-R.reach, Math.min(0.25, c.z)); c.y += (Math.sin(I.t * 0.31) * 0.02 - c.y) * Math.min(1, dt * 0.5);
+      I.tyaw = Math.max(-0.42, Math.min(0.42, I.tyaw)); I.tpitch = Math.max(I.p0 - 0.22, Math.min(I.p0 + 0.2, I.tpitch)); const k = Math.min(1, dt * 4); c.yaw += (I.tyaw - c.yaw) * k; c.pitch += (I.tpitch - c.pitch) * k; return; }
     if (Math.abs(f) + Math.abs(st) > 0.05) { I.idle = 0; const sp = 1.6; c.x += (Math.sin(c.yaw) * f + Math.cos(c.yaw) * st) * sp * dt; c.z += (-Math.cos(c.yaw) * f + Math.sin(c.yaw) * st) * sp * dt; }
     else if (I.idle > 2.2) { c.z += (-IN.D * 0.12 - c.z) * Math.min(1, dt * 0.12); I.tyaw = Math.sin(I.t * 0.23) * 0.07; I.tpitch = Math.sin(I.t * 0.17) * 0.03; c.x += (Math.sin(I.t * 0.19) * I.Wp * 0.02 - c.x) * Math.min(1, dt * 0.3); }
     c.x = Math.max(-I.Wp * 0.09, Math.min(I.Wp * 0.09, c.x)); c.z = Math.max(-IN.D * 0.3, Math.min(0.2, c.z)); c.y += (Math.sin(I.t * 0.31) * I.Hp * 0.015 - c.y) * Math.min(1, dt * 0.5);
@@ -706,10 +788,12 @@
     V = view([c.x, c.y, c.z], c.yaw, c.pitch); VP = mul(perspective(fov, aspect, 0.05, 500), V.m); G.fovNow = fov;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms); gl.viewport(0, 0, w, h); gl.clearColor(I.fog[0], I.fog[1], I.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.useProgram(scene.p); gl.uniformMatrix4fv(scene.u.uVP, false, VP); gl.uniform3f(scene.u.uCam, c.x, c.y, c.z);
-    gl.uniform1f(scene.u.uYS, 1); gl.uniform1f(scene.u.uInner, 1); gl.uniform1f(scene.u.uHDR, HDR ? 1 : 0); gl.uniform1f(scene.u.uEmK, 1); gl.uniform1f(scene.u.uUVS, 1); gl.uniform1f(scene.u.uNS, 0); gl.uniform1f(scene.u.uPom, 0); gl.uniform1f(scene.u.uDim, 1); gl.uniform4f(scene.u.uFogC, I.fog[0], I.fog[1], I.fog[2], 0.5); gl.uniform2f(scene.u.uFogR, IN.D * 1.2, IN.D * IN.F * 1.15);
+    gl.uniform1f(scene.u.uYS, 1); gl.uniform1f(scene.u.uInner, 1); gl.uniform1f(scene.u.uHDR, HDR ? 1 : 0); gl.uniform1f(scene.u.uEmK, 1); gl.uniform1f(scene.u.uUVS, 1); gl.uniform1f(scene.u.uNS, 0); gl.uniform1f(scene.u.uPom, 0); gl.uniform1f(scene.u.uDim, 1); gl.uniform4f(scene.u.uFogC, I.fog[0], I.fog[1], I.fog[2], I.MT ? 0.22 : 0.5); if (I.MT) gl.uniform2f(scene.u.uFogR, I.MT.zm * 1.5, I.MT.far * 1.02); else gl.uniform2f(scene.u.uFogR, IN.D * 1.2, IN.D * IN.F * 1.15);
+    { const S = I.SC, z4 = [0, 0, 0, 0], fl = S.flow || [0.0016, 0, 0, 1], q = G.still ? 0 : 1; gl.uniform1f(scene.u.uTime, I.t % 3600); gl.uniform4f(scene.u.uFlow, fl[0] * q, (fl[1] || 0) * q, fl[2] || 0, fl[3] == null ? 1 : fl[3]);
+      gl.uniform4fv(scene.u.uWater, S.water ? [S.water[0], S.water[1], S.water[2] * q, 0] : z4); gl.uniform4fv(scene.u.uTw, S.twinkle ? [S.twinkle[0] * q, S.twinkle[1], S.twinkle[2], S.twinkle[3] || 0.6] : z4); gl.uniform4fv(scene.u.uDap, S.dapple ? [S.dapple[0], S.dapple[1], S.dapple[2] * q, S.dapple[3] || 9] : z4); }
     gl.activeTexture(gl.TEXTURE0); gl.uniform1i(scene.u.uT, 0);
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    for (const L of [...I.layers, I.win]) { gl.bindTexture(gl.TEXTURE_2D, L.tex); gl.bindVertexArray(L.vao); gl.drawElements(gl.TRIANGLES, L.n, gl.UNSIGNED_INT, 0); }
+    for (const L of I.MT ? I.layers : [...I.layers, I.win]) { gl.bindTexture(gl.TEXTURE_2D, L.tex); gl.bindVertexArray(L.vao); gl.drawElements(gl.TRIANGLES, L.n, gl.UNSIGNED_INT, 0); }
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
     gl.uniform1f(scene.u.uInner, 0);
     // motes of light drifting through the scene
@@ -731,7 +815,7 @@
     const done = () => { inner = null; freeInner(I); cam.x = w.view.x; cam.z = w.view.z; cam.eye = 1.65; cam.fy = 0; cam.yaw = tyaw = w.view.yaw; cam.pitch = tpitch = w.view.pitch; vx = vz = 0; G.onInside && G.onInside(null); };
     if (instant) return done(); G.onFlash && G.onFlash(); setTimeout(done, 300); };
   G.enterInsideNow = w => { if (inner) { freeInner(inner); inner = null; } if (!G.canEnter(w)) return null; inner = buildInner(w); return inner.cam; };
-  G.innerInfo = () => inner && { D: IN.D, Wp: inner.Wp, Hp: inner.Hp, cam: inner.cam };
+  G.innerInfo = () => inner && (inner.MT ? { D: inner.MT.reach * 2.6, Wp: inner.MT.xh * 9, Hp: 1.2, p0: inner.p0, cam: inner.cam, metric: inner.MT } : { D: IN.D, Wp: inner.Wp, Hp: inner.Hp, p0: 0, cam: inner.cam });
   G.isInside = () => !!inner;
 
   /* ---------- picking ---------- */
@@ -747,7 +831,7 @@
   let drag = null;
   canvas.addEventListener('pointerdown', e => { if (G.film) return; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; });
   canvas.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
-    if (drag.moved && inner) { inner.tyaw -= dx * 0.0022; inner.tpitch = Math.max(-0.2, Math.min(0.2, inner.tpitch + dy * 0.0022)); inner.idle = 0; return; }
+    if (drag.moved && inner) { inner.tyaw -= dx * 0.0022; inner.tpitch = Math.max(inner.p0 - 0.22, Math.min(inner.p0 + 0.2, inner.tpitch + dy * 0.0022)); inner.idle = 0; return; }
     if (drag.moved && insp) { const s = insp.w.view.dist * 0.004; insp.ta -= dx * s; insp.tb += dy * 0.004; insp.idle = 0; return; }
     if (drag.moved && !glide) { tyaw -= dx * 0.0034; tpitch = Math.max(-0.9, Math.min(1.1, tpitch + dy * 0.0034)); } });
   canvas.addEventListener('pointercancel', () => { drag = null; });

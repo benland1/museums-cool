@@ -402,3 +402,9 @@ const VICTORY = { title: 'The Winged Victory of Samothrace', orig: 'Victoire de 
   medium: 'Parian marble statue on a ship of grey Lartos marble from Rhodes', found: 'Found on Samothrace by Charles Champoiseau in 1863',
   x: 78.7, z: 46.15, floor: -1.6, deck: 2.2, scanHeight: 3.31,   // figure 2.75 m on its block, standing on a ship's prow
   credit: '3D scan \u201cNike of Samothrace\u201d by p_moraiti, CC BY 4.0, via Sketchfab' };
+
+/* Inside the painting: see the note in the Orsay's works.js. */
+const SCENE = {
+  'raft-of-the-medusa': { hz: 0.42, fov: 45, eye: 2.2, far: 200, flow: [0.0014, 0.004, 0, 0.36] },
+  'mona-lisa': { flow: [0.001, 0.0022, 0, 0.5] }
+};

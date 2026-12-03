@@ -197,3 +197,16 @@ const HANG = [
   { room: 'vangogh', side: 'E', a0: 10.4, a1: 18.8, ids: ['circus', 'snake-charmer'] },
   { room: 'vangogh', side: 'N', a0: 19, a1: 23.6, ids: ['arearea', 'tahitian-women'] }
 ];
+
+/* Inside the painting. hz: where the horizon sits (0 top .. 1 bottom); fov: the picture's vertical angle of view;
+   eye: the painter's eye height in metres. With these the depth map becomes real ground you can walk on.
+   flow [everywhere, extra, from, to]: strokes sway; water [from, to, strength]; twinkle [strength, from, to, brightness];
+   dapple [from, to, strength, scale]: moving light. Works not listed here keep the layered relief and a faint sway. */
+const SCENE = {
+  'starry-night-rhone': { hz: 0.47, fov: 46, far: 120, flow: [0.0016, 0.004, 0, 0.44], water: [0.5, 0.82, 0.0045], twinkle: [0.4, 0, 0.82, 0.55], up: [[0.69, 0.74, 0.8, 0.975]] },
+  'poppies': { hz: 0.5, fov: 42, far: 150, flow: [0.0012, 0.004, 0.52, 1], dapple: [0, 0.46, 0.07, 3] },
+  'blue-water-lilies': { hz: -0.25, fov: 50, eye: 1.5, far: 20, flat: true, flow: [0.0012, 0, 0, 1], water: [0, 1, 0.003], dapple: [0, 1, 0.06, 6] },
+  'moulin-de-la-galette': { dapple: [0, 1, 0.1, 8] },
+  'gare-saint-lazare': { hz: 0.63, fov: 50, far: 150, reach: 1.3, side: 0.35, flow: [0.0012, 0.007, 0.12, 0.62] },
+  'magpie': { hz: 0.5, fov: 42, far: 100, dapple: [0.5, 1, 0.04, 4] }
+};

@@ -86,7 +86,7 @@
     if (session) { G.setImage(session.work, session.work.img); session = null; } const c = G.cam; c.eye = 1.65; c.fov = 1.05; c.pitch = clamp(c.pitch, -0.3, 0.5);
     const r = G.roomAt(c.x, c.z); c.x = clamp(c.x, r.x0 + 1.6, r.x1 - 1.6); c.z = clamp(c.z, r.z0 + 1.6, r.z1 - 1.6); G.syncLook(); G.setFade(1); };
   G.onTick = function (dt) { if (!Film.playing) return; const s = shots[si], c = G.cam; t += dt; const u = clamp(t / s.dur, 0, 1), e = ease(u);
-    if (s.kind === 'inner') { const ic = s.cam, info = G.innerInfo(); if (ic && info) { ic.z = lerp(0.1, -info.D * 0.22, e); ic.x = Math.sin(u * 2.4) * info.Wp * 0.025; ic.y = Math.sin(u * 1.7) * info.Hp * 0.02; ic.yaw = Math.sin(u * 2.1 + 0.4) * 0.05; ic.pitch = 0.02; }
+    if (s.kind === 'inner') { const ic = s.cam, info = G.innerInfo(); if (ic && info) { ic.z = lerp(0.1, -info.D * 0.22, e); ic.x = Math.sin(u * 2.4) * info.Wp * 0.025; ic.y = Math.sin(u * 1.7) * info.Hp * 0.02; ic.yaw = Math.sin(u * 2.1 + 0.4) * 0.05; ic.pitch = (info.p0 || 0) + 0.02; }
       G.setFade(Math.max(0, Math.min(1, t / 0.9, (s.dur - t) / 1.6))); card.classList.toggle('show', t > 1.6 && t < s.dur - 2); if (t >= s.dur) { if (si + 1 < shots.length) begin(si + 1); else Film.stop(); } return; }
     c.fy = s.kind === 'statue' ? G.floorAt(lerp(s.a.x, s.b.x, e), lerp(s.a.z, s.b.z, e)) : 0;
     c.x = lerp(s.a.x, s.b.x, e); c.z = lerp(s.a.z, s.b.z, e); c.eye = lerp(s.a.eye, s.b.eye, e); c.fov = lerp(s.a.fov, s.b.fov, e) * (innerWidth < innerHeight ? 1.22 : 1);
