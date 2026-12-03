@@ -227,6 +227,7 @@ body.film #film-stop{display:block}
     <button id="film" class="go" type="button">Play the film</button>
     <button id="toggle" type="button" aria-expanded="false" aria-controls="list">Show the works</button>
     <button id="snd" type="button" aria-pressed="true">Sound</button>
+    <button id="mus" type="button" aria-pressed="true">Music</button>
     <button id="ppl" type="button" aria-pressed="true">Visitors</button>
     <button id="dep" type="button" aria-pressed="true">Depth</button>
     <button id="guide" type="button" aria-pressed="false">Audio guide</button>
@@ -328,6 +329,8 @@ body.film #film-stop{display:block}
   const begin=film=>{ $('intro').hidden=true; Sound.start(); if(film) Film.play(); };
   enter.addEventListener('click',()=>begin(true)); walk.addEventListener('click',()=>begin(false));
   $('film').addEventListener('click',()=>{ Sound.start(); Film.play(); }); $('film-stop').addEventListener('click',()=>Film.stop());
+  $('mus').setAttribute('aria-pressed', window.Sound && Sound.musicOn !== false);
+  $('mus').addEventListener('click',e=>{ const on=e.currentTarget.getAttribute('aria-pressed')!=='true'; e.currentTarget.setAttribute('aria-pressed',on); Sound.start(); Sound.music(on); });
   $('snd').addEventListener('click',e=>{ const on=e.currentTarget.getAttribute('aria-pressed')!=='true'; e.currentTarget.setAttribute('aria-pressed',on); Sound.start(); Sound.mute(!on); });
   const press=(id,fn)=>$(id).addEventListener('click',e=>{ const b=e.currentTarget, on=b.getAttribute('aria-pressed')!=='true'; b.setAttribute('aria-pressed',on); fn(on); });
   press('dep',on=>{ G.depthOn=on; });
@@ -401,7 +404,7 @@ body.film #film-stop{display:block}
       const v=speechSynthesis.getVoices().find(v=>/en-GB/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang)); if(v) u.voice=v; u.onend=done; speechSynthesis.speak(u); };
     if(AUDIO.has(id)){ audioEl=new Audio('audio/'+id+'.mp3'); audioEl.onended=done; audioEl.onerror=()=>{ if(nowPlaying===id){ audioEl=null; speak(); } }; audioEl.play().catch(()=>{ if(nowPlaying===id){ audioEl=null; speak(); } }); }
     else speak(); }
-  const AUDIO=new Set([]); /* ids with a recorded audio/<id>.mp3; the rest use the browser voice */
+  const AUDIO=new Set(Object.keys(NARRATION));
   $('c-stop').addEventListener('click',stopNarration);
   $('guide').addEventListener('click',e=>{ guideOn=!guideOn; e.currentTarget.setAttribute('aria-pressed',guideOn); if(!guideOn) stopNarration(); else { heard.clear(); pending=null; } });
   // which stop are we at? a painting we face, or one of the two statues

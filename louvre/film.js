@@ -28,16 +28,17 @@
     const load = n => fetch('sound/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => (bufs[n] = buf)).catch(() => null);
     ['gallery', 'stair', 'salon'].forEach(n => load(n).then(buf => { if (!buf) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(amb); s.start(0, Math.random() * buf.duration); layers[n] = g; Sound.scene(scene, true); }));
     ['step', 'whoosh', 'score'].forEach(load);
+    Sound.music(Sound.musicOn);
   };
   let amb = null, scene = 'gallery', scoreSrc = null, scoreGain = null; const bufs = {}, layers = {}, LEVEL = { gallery: 0.55, stair: 0.6, salon: 0.42 };
   Sound.scene = function (name, force) { if (!Sound.on || (name === scene && !force)) return; scene = name; const t = ac.currentTime;
     Object.keys(layers).forEach(k => layers[k].gain.setTargetAtTime(k === name ? LEVEL[k] : 0, t, 1.2)); };
-  Sound.score = function (on) { if (!Sound.on) return; const t = ac.currentTime;
+  Sound.score = function (on) { if (!Sound.on) return; const t = ac.currentTime; filmScore = !!on; if (on) stopTrack(1); else if (Sound.musicOn) musicTimer = setTimeout(nextTrack, 3000);
     if (on && bufs.score && !scoreSrc) { scoreSrc = ac.createBufferSource(); scoreSrc.buffer = bufs.score; scoreGain = ac.createGain(); scoreGain.gain.setValueAtTime(0, t); scoreGain.gain.linearRampToValueAtTime(0.5, t + 3);
       scoreSrc.connect(scoreGain); scoreGain.connect(master); scoreSrc.start(t); scoreSrc.onended = () => { scoreSrc = null; }; amb.gain.setTargetAtTime(0.35, t, 1); }
     if (!on && scoreSrc) { const s = scoreSrc; scoreGain.gain.setTargetAtTime(0, t, 0.8); s.stop(t + 4); scoreSrc = null; amb.gain.setTargetAtTime(1, t, 1.5); } };
   const CHORDS = [[146.8, 220, 261.6, 329.6, 349.2], [116.5, 174.6, 233.1, 293.7, 440], [130.8, 196, 246.9, 329.6, 392], [110, 164.8, 220, 261.6, 392]];
-  function chord() { if (!ac || ac.state !== 'running') return; const notes = CHORDS[chordI++ % CHORDS.length], t = ac.currentTime;
+  function chord() { if (!ac || ac.state !== 'running' || (typeof musicEl !== 'undefined' && musicEl)) return; const notes = CHORDS[chordI++ % CHORDS.length], t = ac.currentTime;
     notes.forEach((f, i) => { const g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700 + i * 120; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.016, t + 4.5); g.gain.setValueAtTime(0.016, t + 9); g.gain.linearRampToValueAtTime(0, t + 16);
       [-4, 5].forEach(det => { const o = ac.createOscillator(); o.type = i < 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = det + Math.random() * 3; o.connect(lp); o.start(t); o.stop(t + 16.5); });
       lp.connect(g); g.connect(verb); g.connect(master); }); }
@@ -51,6 +52,25 @@
     const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t + 2); n.connect(f); f.connect(g); g.connect(master); g.connect(verb); n.start(t); n.stop(t + 2.1);
     [523.3, 659.3, 784, 1046.5].forEach((fr, i) => { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.value = fr; og.gain.setValueAtTime(0, t + 0.7); og.gain.linearRampToValueAtTime(0.03, t + 1.1 + i * 0.05); og.gain.exponentialRampToValueAtTime(0.0001, t + 4.5);
       o.connect(og); og.connect(verb); o.start(t + 0.7); o.stop(t + 4.6); }); };
+
+  /* Music for walking: a few quiet pieces made with ElevenLabs, played in turn under the room sound. Off during the film, which has its own score. */
+  const PLAYLIST = ['sound/louvre-walk-1.mp3', 'sound/louvre-walk-2.mp3', 'sound/louvre-walk-3.mp3']; let musicEl = null, musicGain = null, musicI = Math.floor(Math.random() * PLAYLIST.length), musicTimer = null, filmScore = false;
+  try { Sound.musicOn = localStorage.getItem('mc-music') !== 'off'; } catch (e) { Sound.musicOn = true; }
+  const MUSIC_LEVEL = 0.34;
+  function nextTrack() { clearTimeout(musicTimer); if (!Sound.on || !Sound.musicOn || filmScore) return;
+    const el = new Audio(PLAYLIST[musicI++ % PLAYLIST.length]); el.crossOrigin = 'anonymous'; el.preload = 'auto'; let src;
+    try { src = ac.createMediaElementSource(el); } catch (e) { return; }
+    const g = ac.createGain(); g.gain.value = 0; src.connect(g); g.connect(master);
+    el.addEventListener('playing', () => g.gain.setTargetAtTime(MUSIC_LEVEL, ac.currentTime, 1.6), { once: true });
+    el.addEventListener('timeupdate', () => { if (el.duration && el.duration - el.currentTime < 5 && !el._fading) { el._fading = true; g.gain.setTargetAtTime(0, ac.currentTime, 1.4); } });
+    el.addEventListener('ended', () => { if (musicEl === el) { musicEl = null; musicTimer = setTimeout(nextTrack, 7000); } });
+    el.addEventListener('error', () => { if (musicEl === el) { musicEl = null; musicTimer = setTimeout(nextTrack, 15000); } });
+    musicEl = el; musicGain = g; el.play().catch(() => {}); }
+  function stopTrack(fade) { clearTimeout(musicTimer); if (!musicEl) return; const el = musicEl, g = musicGain; musicEl = null;
+    g.gain.setTargetAtTime(0, ac.currentTime, fade || 0.8); setTimeout(() => { el.pause(); el.src = ''; }, (fade || 0.8) * 5000); }
+  Sound.music = function (on) { Sound.musicOn = on; try { localStorage.setItem('mc-music', on ? 'on' : 'off'); } catch (e) {}
+    if (!Sound.on) return; if (on && !musicEl && !filmScore) nextTrack(); if (!on) stopTrack(); };
+  Sound.playing = () => !!musicEl;
   Sound.brush = function (level) { if (!Sound.on) return; if (level === brushTarget) return; brushTarget = level; brushGain.gain.setTargetAtTime(level * 0.05, ac.currentTime, 0.08); };
   Sound.duck = function (d) { Sound.ducked = d; if (Sound.on && !Sound.muted) master.gain.setTargetAtTime(d ? 0.22 : 0.7, ac.currentTime, 0.4); };
   Sound.mute = function (m) { Sound.muted = m; if (Sound.on) master.gain.setTargetAtTime(m ? 0 : 0.7, ac.currentTime, 0.2); };

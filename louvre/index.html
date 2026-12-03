@@ -227,6 +227,7 @@ body.film #film-stop{display:block}
     <button id="film" class="go" type="button">Play the film</button>
     <button id="toggle" type="button" aria-expanded="false" aria-controls="list">Show the works</button>
     <button id="snd" type="button" aria-pressed="true">Sound</button>
+    <button id="mus" type="button" aria-pressed="true">Music</button>
     <button id="ppl" type="button" aria-pressed="true">Visitors</button>
     <button id="dep" type="button" aria-pressed="true">Depth</button>
     <button id="era" type="button" aria-pressed="false">Travel to 1787</button>
@@ -339,6 +340,8 @@ body.film #film-stop{display:block}
   const begin=film=>{ $('intro').hidden=true; Sound.start(); if(film) Film.play(); };
   enter.addEventListener('click',()=>begin(true)); walk.addEventListener('click',()=>begin(false));
   $('film').addEventListener('click',()=>{ Sound.start(); Film.play(); }); $('film-stop').addEventListener('click',()=>Film.stop());
+  $('mus').setAttribute('aria-pressed', window.Sound && Sound.musicOn !== false);
+  $('mus').addEventListener('click',e=>{ const on=e.currentTarget.getAttribute('aria-pressed')!=='true'; e.currentTarget.setAttribute('aria-pressed',on); Sound.start(); Sound.music(on); });
   $('snd').addEventListener('click',e=>{ const on=e.currentTarget.getAttribute('aria-pressed')!=='true'; e.currentTarget.setAttribute('aria-pressed',on); Sound.start(); Sound.mute(!on); });
   const press=(id,fn)=>$(id).addEventListener('click',e=>{ const b=e.currentTarget, on=b.getAttribute('aria-pressed')!=='true'; b.setAttribute('aria-pressed',on); fn(on); });
   press('dep',on=>{ G.depthOn=on; });
