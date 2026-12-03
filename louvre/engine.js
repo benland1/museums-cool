@@ -706,6 +706,10 @@
         for (let i = lo2 + 3; i <= hi2 - 3; i++) if (oh[i] <= oh[i - 1] && oh[i] <= oh[i + 1] && oh[i] < mean * 0.6) cd.push(i); cd.sort((p, q) => oh[p] - oh[q]);
         for (const c of cd) { if (oc.length >= 3) break; if (oc.every(k => Math.abs(k - c) >= 5)) oc.push(c); } }
       const ocv = oc.map(c => (c + 0.5) / 48).sort((p, q) => p - q); if (ocv.length) for (let i = 0; i < n; i++) if (bin[i] === 2) { let b = 0; while (b < ocv.length && Dp[i] >= ocv[b]) b++; bin[i] = 2 + b; }
+      { // how far you may walk depends on how close the nearest standing thing is: the nearer it is, the sooner its edges tear
+        const zs = []; for (let i = 0; i < n; i += 5) if (bin[i] >= 2) { const gv = (((i / TW) | 0) + 0.5) / TH; zs.push(1 / Math.max(MT.inv(Dp[i]), (gv - MT.hz) * gk)); }
+        zs.sort((p, q) => p - q); MT.zObj = zs.length > 40 ? zs[Math.floor(zs.length * 0.04)] : MT.zm;
+        if (!SC.reach) MT.reach = Math.min(2.4, Math.max(0.25, MT.zObj * 0.3)); if (!SC.side) MT.xh = Math.min(0.8, Math.max(0.06, MT.zObj * 0.07)); }
       K = 3 + ocv.length; bands = [[0, 1], [0, 1]]; for (let b = 0; b <= ocv.length; b++) bands.push([b ? ocv[b - 1] : 0, b < ocv.length ? ocv[b] : 1]); }
     const place = (u, v, d, k) => { // where a point of the picture sits in the scene
       if (!MT) { const m = mult(d) * (1 + 0.004 * (K - k)); return [(u - 0.5) * Wp * m, (0.5 - v) * Hp * m, -IN.D * m]; }
@@ -751,7 +755,7 @@
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = -eu + (1 + 2 * eu) * i / nx, v = -ev + (1 + 2 * ev) * j / ny;
         const gx2 = Math.min(GW, Math.max(0, Math.round(u * GW))), gy2 = Math.min(GH, Math.max(0, Math.round(v * GH))), d = Math.min(hi, Math.max(lo, Gk[gy2 * (GW + 1) + gx2]));
         const out = Math.max(0, -u, u - 1, -v, v - 1) / M, P3 = place(u, v, d, k);
-        V.set([P3[0], P3[1], P3[2], 0, MT ? Math.min(1, Math.pow(out * 2.6, 1.5)) : k === 0 ? Math.min(1, out * out * 1.6) : 0, 0, u, v], (j * (nx + 1) + i) * 8); }
+        V.set([P3[0], P3[1], P3[2], 0, MT ? Math.min(1, Math.pow(out * 5, 1.3)) : k === 0 ? Math.min(1, out * out * 1.6) : 0, 0, u, v], (j * (nx + 1) + i) * 8); }
       let q = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const kk = j * (nx + 1) + i; I.set([kk, kk + 1, kk + nx + 2, kk, kk + nx + 2, kk + nx + 1], q); q += 6; }
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
       [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([p, c, of]) => { gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, c, gl.FLOAT, false, 32, of); });
@@ -761,7 +765,7 @@
         const ft = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ft); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, new ImageData(new Uint8ClampedArray(P.buffer.slice(0)), TW, TH)); gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
         const fx = 40, fy = 28, v1 = 1.95, FV = new Float32Array((fx + 1) * (fy + 1) * 8), FI = new Uint32Array(fx * fy * 6);
-        for (let j = 0; j <= fy; j++) for (let i = 0; i <= fx; i++) { const u = -eu + (1 + 2 * eu) * i / fx, v = 0.999 + (v1 - 0.999) * Math.pow(j / fy, 1.6), P3 = place(u, Math.max(v, 1.0001), 0, 1), o2 = Math.max(Math.pow(Math.max(0, -u, u - 1) / M * 2.6, 1.5), Math.pow((v - 1) / (v1 - 1), 2) * 1.3);
+        for (let j = 0; j <= fy; j++) for (let i = 0; i <= fx; i++) { const u = -eu + (1 + 2 * eu) * i / fx, v = 0.999 + (v1 - 0.999) * Math.pow(j / fy, 1.6), P3 = place(u, Math.max(v, 1.0001), 0, 1), o2 = Math.max(Math.pow(Math.max(0, -u, u - 1) / M * 5, 1.3), Math.pow((v - 1) / (v1 - 1), 2) * 1.3);
           FV.set([P3[0], P3[1], P3[2], 0, Math.min(1, o2), 0, u, v], (j * (fx + 1) + i) * 8); }
         let q2 = 0; for (let j = 0; j < fy; j++) for (let i = 0; i < fx; i++) { const kk = j * (fx + 1) + i; FI.set([kk, kk + 1, kk + fx + 2, kk, kk + fx + 2, kk + fx + 1], q2); q2 += 6; }
         const fvao = gl.createVertexArray(); gl.bindVertexArray(fvao); const fvb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fvb); gl.bufferData(gl.ARRAY_BUFFER, FV, gl.STATIC_DRAW);
@@ -792,7 +796,7 @@
     if (I.MT) { const R = I.MT; if (Math.abs(f) + Math.abs(st) > 0.05) { I.idle = 0; const sp = 1.3; c.x += (Math.sin(c.yaw) * f + Math.cos(c.yaw) * st) * sp * dt; c.z += (-Math.cos(c.yaw) * f + Math.sin(c.yaw) * st) * sp * dt; walked(dt * 1.2); }
       else if (I.idle > 2.2) { c.z += (-R.reach * 0.3 - c.z) * Math.min(1, dt * 0.1); I.tyaw = Math.sin(I.t * 0.23) * 0.09; I.tpitch = I.p0 + Math.sin(I.t * 0.17) * 0.03; c.x += (Math.sin(I.t * 0.19) * R.xh * 0.25 - c.x) * Math.min(1, dt * 0.3); }
       c.x = Math.max(-R.xh, Math.min(R.xh, c.x)); c.z = Math.max(-R.reach, Math.min(0.25, c.z)); c.y += (Math.sin(I.t * 0.31) * 0.02 - c.y) * Math.min(1, dt * 0.5);
-      I.tyaw = Math.max(-0.42, Math.min(0.42, I.tyaw)); I.tpitch = Math.max(I.p0 - 0.22, Math.min(I.p0 + 0.2, I.tpitch)); const k = Math.min(1, dt * 4); c.yaw += (I.tyaw - c.yaw) * k; c.pitch += (I.tpitch - c.pitch) * k; return; }
+      I.tyaw = Math.max(-0.28, Math.min(0.28, I.tyaw)); I.tpitch = Math.max(I.p0 - 0.15, Math.min(I.p0 + 0.15, I.tpitch)); const k = Math.min(1, dt * 4); c.yaw += (I.tyaw - c.yaw) * k; c.pitch += (I.tpitch - c.pitch) * k; return; }
     if (Math.abs(f) + Math.abs(st) > 0.05) { I.idle = 0; const sp = 1.6; c.x += (Math.sin(c.yaw) * f + Math.cos(c.yaw) * st) * sp * dt; c.z += (-Math.cos(c.yaw) * f + Math.sin(c.yaw) * st) * sp * dt; }
     else if (I.idle > 2.2) { c.z += (-IN.D * 0.12 - c.z) * Math.min(1, dt * 0.12); I.tyaw = Math.sin(I.t * 0.23) * 0.07; I.tpitch = Math.sin(I.t * 0.17) * 0.03; c.x += (Math.sin(I.t * 0.19) * I.Wp * 0.02 - c.x) * Math.min(1, dt * 0.3); }
     c.x = Math.max(-I.Wp * 0.09, Math.min(I.Wp * 0.09, c.x)); c.z = Math.max(-IN.D * 0.3, Math.min(0.2, c.z)); c.y += (Math.sin(I.t * 0.31) * I.Hp * 0.015 - c.y) * Math.min(1, dt * 0.5);
@@ -845,7 +849,7 @@
   let drag = null;
   canvas.addEventListener('pointerdown', e => { if (G.film) return; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; });
   canvas.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
-    if (drag.moved && inner) { inner.tyaw -= dx * 0.0022; inner.tpitch = Math.max(inner.p0 - 0.22, Math.min(inner.p0 + 0.2, inner.tpitch + dy * 0.0022)); inner.idle = 0; return; }
+    if (drag.moved && inner) { inner.tyaw -= dx * 0.0022; inner.tpitch = Math.max(inner.p0 - 0.15, Math.min(inner.p0 + 0.15, inner.tpitch + dy * 0.0022)); inner.idle = 0; return; }
     if (drag.moved && insp) { const s = insp.w.view.dist * 0.004; insp.ta -= dx * s; insp.tb += dy * 0.004; insp.idle = 0; return; }
     if (drag.moved && !glide) { tyaw -= dx * 0.0034; tpitch = Math.max(-0.9, Math.min(1.1, tpitch + dy * 0.0034)); } });
   canvas.addEventListener('pointercancel', () => { drag = null; });

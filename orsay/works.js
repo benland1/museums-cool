@@ -203,10 +203,31 @@ const HANG = [
    flow [everywhere, extra, from, to]: strokes sway; water [from, to, strength]; twinkle [strength, from, to, brightness];
    dapple [from, to, strength, scale]: moving light. Works not listed here keep the layered relief and a faint sway. */
 const SCENE = {
+  'olympia': { hz: 0.3, fov: 40 },
+  'dejeuner-sur-lherbe': { hz: 0.45, fov: 45, dapple: [0, 0.6, 0.06, 6] },
+  'birth-of-venus-cabanel': { hz: 0.45, fov: 40, water: [0.55, 1, 0.003] },
+  'fifer': { hz: 0.3, fov: 40 },
+  'women-in-the-garden': { hz: 0.45, fov: 45, dapple: [0, 1, 0.08, 6] },
+  'burial-at-ornans': { hz: 0.35, fov: 45 },
+  'artists-studio': { hz: 0.45, fov: 45 },
+  'gleaners': { hz: 0.2, fov: 40, flow: [0.0012, 0.003, 0.25, 1] },
+  'angelus': { hz: 0.42, fov: 40 },
+  'whistlers-mother': { hz: 0.4, fov: 40 },
+  'swing': { hz: 0.25, fov: 45, dapple: [0, 1, 0.1, 7] },
+  'ballet-class': { hz: 0.15, fov: 45 },
+  'absinthe': { hz: 0.2, fov: 40 },
+  'floor-scrapers': { hz: 0.1, fov: 45 },
+  'card-players': { hz: 0.45, fov: 40 },
+  'bedroom-in-arles': { hz: 0.35, fov: 45 },
+  'church-at-auvers': { hz: 0.68, fov: 45, flow: [0.0016, 0.004, 0, 0.45] },
+  'arearea': { hz: 0.25, fov: 45 },
+  'tahitian-women': { hz: 0.15, fov: 40 },
+  'snake-charmer': { hz: 0.55, fov: 40, water: [0.56, 0.66, 0.002], twinkle: [0.25, 0, 0.3, 0.7] },
   'starry-night-rhone': { hz: 0.47, fov: 46, far: 120, flow: [0.0016, 0.004, 0, 0.44], water: [0.5, 0.82, 0.0045], twinkle: [0.4, 0, 0.82, 0.55], up: [[0.69, 0.74, 0.8, 0.975]] },
   'poppies': { hz: 0.5, fov: 42, far: 150, flow: [0.0012, 0.004, 0.52, 1], dapple: [0, 0.46, 0.07, 3] },
   'blue-water-lilies': { hz: -0.25, fov: 50, eye: 1.5, far: 20, flat: true, flow: [0.0012, 0, 0, 1], water: [0, 1, 0.003], dapple: [0, 1, 0.06, 6] },
   'moulin-de-la-galette': { dapple: [0, 1, 0.1, 8] },
+  'woman-with-parasol': { flow: [0.0016, 0.005, 0, 0.75] },
   'gare-saint-lazare': { hz: 0.63, fov: 50, far: 150, reach: 1.3, side: 0.35, flow: [0.0012, 0.007, 0.12, 0.62] },
   'magpie': { hz: 0.5, fov: 42, far: 100, dapple: [0.5, 1, 0.04, 4] }
 };
