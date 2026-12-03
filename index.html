@@ -27,7 +27,7 @@
   .lede{max-width:620px;font-size:clamp(16px,1.9vw,19px);line-height:1.55;color:var(--muted);margin:22px 0 0}
   main.wrap{padding-top:clamp(28px,5vw,56px);padding-bottom:clamp(36px,6vw,64px)}
   .feature{display:grid;grid-template-columns:1.35fr 1fr;border:1px solid var(--line);background:#1a1511;text-decoration:none;transition:border-color .25s}
-  .feature:hover{border-color:var(--gilt)} .feature:hover .pic img{transform:scale(1.025)}
+  .feature+.feature{margin-top:28px} .feature:hover{border-color:var(--gilt)} .feature:hover .pic img{transform:scale(1.025)}
   .pic{overflow:hidden;aspect-ratio:16/10;background:#000} .pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s ease}
   .info{padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;justify-content:center}
   .k{color:var(--gilt);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin:0}
@@ -64,6 +64,22 @@
         <li><b>49</b>narrated stops, and facts on every painting</li>
       </ul>
       <span class="cta">Enter the Louvre</span>
+    </div>
+  </a>
+
+  <a class="feature" href="orsay/">
+    <div class="pic"><img src="img/orsay.jpg" alt="The great vaulted hall of the Musée d'Orsay with its gilded station clock, in the 3D walkthrough" width="1600" height="900"></div>
+    <div class="info">
+      <p class="k">New</p>
+      <h2>Musée d&rsquo;Orsay</h2>
+      <p class="place">Paris</p>
+      <ul>
+        <li><b>34</b>paintings, from Manet&rsquo;s Olympia to Van Gogh&rsquo;s Starry Night Over the Rhône</li>
+        <li><b>1900</b>the railway station: its glass vault and gilded clock</li>
+        <li><b>1</b>clock window looking out over Paris</li>
+        <li><b>36</b>audio guide stops, and facts on every painting</li>
+      </ul>
+      <span class="cta">Enter the Orsay</span>
     </div>
   </a>
 
