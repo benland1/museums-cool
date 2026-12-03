@@ -4,7 +4,7 @@
   'use strict';
   const canvas = document.getElementById('gl');
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-  const G = (window.Gallery = { ready: false, paused: false, film: false, people: false, joy: { x: 0, y: 0 } });
+  const G = (window.Gallery = { ready: false, paused: false, film: false, people: true, joy: { x: 0, y: 0 } });
   if (!gl) { document.body.classList.add('nogl'); return; }
   const small = Math.min(innerWidth, innerHeight) < 700;
 
@@ -300,14 +300,14 @@
       lightsBy.horloge.length = 0; lightsBy.horloge.push({ p: [H.x0 + 1.2, yc, zc], rad: 15, c: [0.95, 0.9, 0.8], fill: 1 }, { p: [H.x0 + 5, 1.2, zc], rad: 9, c: [0.3, 0.28, 0.24], fill: 1 });
       [[H.x0 + 3.1, zc - 1.5, 2, 1.7], [H.x0 + 3.6, zc + 1.2, 5, 1.62], [H.x0 + 6.2, zc + 3.4, 7, 1.76]].forEach(([px, pz, v, hh]) => people.push({ room: 'horloge', x: px, z: pz, v, h: hh })); }
     // benches
-    [['nef', -22, 4.6], ['nef', -8, -4.6], ['nef', 8, 4.6], ['nef', 22, -4.6], ['manet', -25, -14.6], ['courbet', -6, -13.5], ['courbet', 7, -13.5], ['impress', -16, 16.4], ['impress', -6, 13.2], ['vangogh', 8, 16.6], ['vangogh', 20, 12.6]].forEach(([rm, bx, bz]) => { cur = rm;
+    [['nef', -22, 4.6], ['nef', -8, -4.6], ['nef', 8, 4.6], ['nef', 22, -4.6], ['manet', -25, -14.6], ['courbet', -6, -13.5], ['courbet', 7, -13.5], ['impress', -16, 16.4], ['impress', -6, 13.2], ['vangogh', 8, 16.6], ['vangogh', 20, 12.6]].forEach(([rm, bx, bz]) => { cur = rm; (G.seats = G.seats || []).push([rm, bx, bz]);
       box('leather', bx - 1.3, 0.32, bz - 0.4, bx + 1.3, 0.48, bz + 0.4, 1); box('wood', bx - 1.2, 0, bz - 0.3, bx + 1.2, 0.32, bz + 0.3, 1);
       quad('shadow', [bx - 1.9, 0.014, bz + 1], [bx + 1.9, 0.014, bz + 1], [bx + 1.9, 0.014, bz - 1], [bx - 1.9, 0.014, bz - 1], [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
       blocked.push({ x0: bx - 1.6, x1: bx + 1.6, z0: bz - 0.7, z1: bz + 0.7 }); });
 
     hang();
     // visitors: small groups at the famous pictures, kept to the sides of the viewing line
-    const stand = (id, list) => { const w = WORKS.find(q => q.id === id); if (!w || w.x == null) return; list.forEach(([a, d, v, hgt]) => people.push({ room: w.room, x: w.x + w.r[0] * a + w.nn[0] * d, z: w.z + w.r[2] * a + w.nn[2] * d, v, h: hgt })); };
+    const stand = (id, list) => { const w = WORKS.find(q => q.id === id); if (!w || w.x == null) return; list.forEach(([a, d, v, hgt]) => people.push({ look: id, room: w.room, x: w.x + w.r[0] * a + w.nn[0] * d, z: w.z + w.r[2] * a + w.nn[2] * d, v, h: hgt })); };
     stand('starry-night-rhone', [[-1.4, 1.7, 0, 1.72], [1.3, 1.9, 5, 1.78], [1.9, 2.6, 2, 1.66]]); stand('van-gogh-self-portrait', [[-1.2, 1.8, 3, 1.6], [1.4, 2.3, 6, 1.8]]);
     stand('olympia', [[-1.9, 2.4, 4, 1.75], [1.8, 2.1, 1, 1.7]]); stand('dejeuner-sur-lherbe', [[2.2, 3.2, 7, 1.62]]); stand('burial-at-ornans', [[-3.6, 4.4, 2, 1.8], [3.2, 3.6, 5, 1.68], [3.8, 3.9, 0, 1.74]]);
     stand('moulin-de-la-galette', [[-1.7, 2.4, 6, 1.76], [1.6, 2.0, 3, 1.64], [2.2, 2.7, 1, 1.7]]); stand('blue-water-lilies', [[1.7, 2.6, 7, 1.7]]); stand('poppies', [[-1.0, 1.6, 1, 1.78]]);
@@ -362,6 +362,52 @@
     [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([i, n, of]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, of); });
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
     G.batches.push({ room, m: 'statue', vao, n: idx.length, idx: true }); G[flag] = true; });
+  /* Visitors: real 3D people (Microsoft Rocketbox avatars, MIT licence), posed in Blender and baked into each room. */
+  const CAST = [['Female_Adult_02', ['lean', 'seat']], ['Female_Adult_04', ['behind', 'phone']], ['Female_Adult_06', ['stand', 'chin']], ['Female_Adult_09', ['weight', 'behind']],
+    ['Female_Adult_11', ['chin', 'seat']], ['Female_Adult_14', ['lean', 'weight']], ['Male_Adult_02', ['behind', 'seat']], ['Male_Adult_03', ['chin', 'lean']],
+    ['Male_Adult_04', ['phone', 'weight']], ['Male_Adult_05', ['behind', 'stand']], ['Male_Adult_08', ['lean', 'chin']], ['Male_Adult_12', ['weight', 'phone']],
+    ['Male_Adult_13', ['behind', 'seat']], ['Male_Adult_14', ['stand', 'lean']]];
+  G.seats = G.seats || [];
+  G.loadPeople = base => {
+    const STANDS = [], SEATS = []; CAST.forEach(([n, ps]) => ps.forEach(p => (p === 'seat' ? SEATS : STANDS).push([n, p])));
+    const hash = (a, b) => { let h = Math.imul(a * 73856093 ^ b * 19349663, 0x9E3779B1); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+    const slots = []; let k = 0;   // who stands where, and which way they look
+    const roomCount = {}; people.forEach(p => { if (p.era) return; const r = ROOMS.find(q => q.id === p.room); if (!r) return;
+      let best = p.look ? WORKS.find(w => w.id === p.look) : null, bd = best ? -1 : 1e9; WORKS.forEach(w => { if (bd < 0) return; if (w.room !== p.room || w.x == null) return; const d = Math.hypot(w.x - p.x, w.z - p.z); if (d < bd) { bd = d; best = w; } });
+      const n = roomCount[p.room] = (roomCount[p.room] || 0) + 1, pick = STANDS[(k * 5 + n * 3 + (p.v | 0)) % STANDS.length]; k++;
+      let ang = best ? Math.atan2(best.x - p.x, best.z - p.z) : hash(k, 7) * 6.283; ang += (hash(k, 3) - 0.5) * 0.5;
+      slots.push({ room: p.room, x: p.x, z: p.z, ang, h: p.h || 1.7, who: pick }); });
+    G.seats.forEach(([rm, bx, bz], i) => { if (hash(i, 11) > 0.6) return; const r = ROOMS.find(q => q.id === rm); if (!r) return;
+      const score = dz => WORKS.reduce((m, w) => w.room === rm && w.x != null && (w.z - bz) * dz > 1 && Math.abs(w.x - bx) < Math.abs(w.z - bz) * 1.2 ? Math.max(m, w.w * w.h) : m, 0),
+        faceZ = score(1) === score(-1) ? ((bz - r.z0) < (r.z1 - bz) ? 1 : -1) : score(1) > score(-1) ? 1 : -1, sx = bx + (hash(i, 5) - 0.5) * 1.4;
+      slots.push({ room: rm, x: sx, z: bz, ang: faceZ > 0 ? 0 : Math.PI, h: 1.66 + hash(i, 9) * 0.14, who: SEATS[i % SEATS.length], seat: true }); });
+    const files = {}, texs = {}; slots.forEach(s => { files[s.who.join('_')] = 1; texs[s.who[0]] = 1; });
+    const img = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+    const bin = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer(); }).then(b => { const dv = new DataView(b), hl = dv.getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))); let o = 4 + hl;
+      const P = new Float32Array(b, o, h.nv * 3); o += h.nv * 12; const N = new Int8Array(b, o, h.nv * 4); o += h.nv * 4; const T = new Uint16Array(b, o, h.nv * 2); o += h.nv * 4;
+      const I = h.i32 ? new Uint32Array(b, o, h.nOpaque + h.nHair) : new Uint16Array(b, o, h.nOpaque + h.nHair); return { h, P, N, T, I }; });
+    return Promise.all([Promise.all(Object.keys(files).map(f => bin(base + f + '.bin').then(m => [f, m]))), Promise.all(Object.keys(texs).map(n => Promise.all([img(base + n + '.jpg'), img(base + n + '_hair.png')]).then(t => [n, t])))])
+      .then(([ms, ts]) => { const M = Object.fromEntries(ms);
+        ts.forEach(([n, [a, hr]]) => { mat('rb_' + n, a, { kind: 'opaque', spec: 0.12, clamp: true }); mat('rbh_' + n, hr, { kind: 'cut', spec: 0.05, clamp: true }); });
+        const groups = {}; const shadows = {};
+        slots.forEach(s => { const m = M[s.who.join('_')], key = s.room + '|' + s.who[0]; const g = groups[key] = groups[key] || { v: [], o: [], hr: [], n: 0 };
+          const sc = s.h / (s.seat ? 1.72 : m.h.h) , ca = Math.cos(s.ang), sa = Math.sin(s.ang), fx = sa, fz = ca, rx = -fz, rz = fx, y0 = s.seat ? 0 : 0, base0 = g.n;
+          for (let i = 0; i < m.h.nv; i++) { const x = m.P[i * 3] * sc, y = m.P[i * 3 + 1] * sc + y0, z = m.P[i * 3 + 2] * sc, nx = m.N[i * 4] / 127, ny = m.N[i * 4 + 1] / 127, nz = m.N[i * 4 + 2] / 127;
+            g.v.push(s.x + x * rx - z * fx, y, s.z + x * rz - z * fz, nx * rx - nz * fx, ny, nx * rz - nz * fz, m.T[i * 2] / 65535, 1 - m.T[i * 2 + 1] / 65535); }
+          for (let i = 0; i < m.h.nOpaque; i++) g.o.push(base0 + m.I[i]); for (let i = m.h.nOpaque; i < m.h.nOpaque + m.h.nHair; i++) g.hr.push(base0 + m.I[i]); g.n += m.h.nv;
+          const sh = shadows[s.room] = shadows[s.room] || [], R = s.seat ? 0.45 : 0.42, cx = s.seat ? s.x - fx * 0.25 : s.x, cz = s.seat ? s.z - fz * 0.25 : s.z;
+          sh.push(cx - R, 0.016, cz + R, 0, 1, 0, 0, 1, cx + R, 0.016, cz + R, 0, 1, 0, 1, 1, cx + R, 0.016, cz - R, 0, 1, 0, 1, 0, cx - R, 0.016, cz + R, 0, 1, 0, 0, 1, cx + R, 0.016, cz - R, 0, 1, 0, 1, 0, cx - R, 0.016, cz - R, 0, 1, 0, 0, 0);
+          if (!s.seat) blocked.push({ x0: s.x - 0.28, x1: s.x + 0.28, z0: s.z - 0.28, z1: s.z + 0.28 }); });
+        const add = (room, m, v, idx) => { if (!idx.length) return; const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+          [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([i, n, of]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, of); });
+          const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW); gl.bindVertexArray(null);
+          G.batches.push({ room, m, vao, n: idx.length, idx: true, ppl: true }); };
+        const now = rm => rm === 'carre' ? 'carre@now' : rm;   // the 1787 Salon has no modern visitors
+        Object.keys(groups).forEach(key => { const [room, n] = key.split('|'), g = groups[key], v = new Float32Array(g.v); add(now(room), 'rb_' + n, v, g.o); add(now(room), 'rbh_' + n, v, g.hr); });
+        Object.keys(shadows).forEach(room => { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(shadows[room]), gl.STATIC_DRAW);
+          [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([i, n, of]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, of); }); gl.bindVertexArray(null);
+          G.batches.push({ room: now(room), m: 'shadow', vao, n: shadows[room].length / 8, ppl: true }); });
+        G._slots = slots; G.people3d = slots.length; }); };
   function wallFace(r, side) {
     const ax = side2axis(side), a0 = ax === 'x' ? r.x0 : r.z0, a1 = ax === 'x' ? r.x1 : r.z1, fixed = side === 'N' ? r.z0 : side === 'S' ? r.z1 : side === 'W' ? r.x0 : r.x1;
     const n = side === 'N' ? [0, 0, 1] : side === 'S' ? [0, 0, -1] : side === 'W' ? [1, 0, 0] : [-1, 0, 0], sg = n[0] + n[2], top = r.h - COVE;
@@ -594,14 +640,14 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms); gl.viewport(0, 0, w, h); gl.clearColor(0.03, 0.026, 0.022, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.CULL_FACE);
     gl.useProgram(scene.p); gl.uniformMatrix4fv(scene.u.uVP, false, VP); gl.uniform3f(scene.u.uCam, cam.x, ey, cam.z); gl.uniform1f(scene.u.uInner, 0); gl.uniform1f(scene.u.uHDR, HDR ? 1 : 0); gl.uniform1i(scene.u.uT, 0); gl.uniform1i(scene.u.uD, 1); gl.uniform1i(scene.u.uN, 2); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, white); gl.activeTexture(gl.TEXTURE0);
     const here = roomAt(cam.x, cam.z).id, vis = id => { const k = id.indexOf('@'); return k < 0 || (id.slice(k + 1) === 'now' ? !G.era : G.era === id.slice(k + 1)); };
-    const pass = (ys, kinds, dim) => { gl.uniform1f(scene.u.uYS, ys); let lr = null; for (const b of G.batches) { const m = mats[b.m]; if (!kinds.includes(m.kind) || !vis(b.room) || (ys < 0 && b.room === 'escalier')) continue; if (b.room !== lr) { setRoom(b.room); lr = b.room; } useMat(m, dim); gl.bindVertexArray(b.vao);
+    const pass = (ys, kinds, dim) => { gl.uniform1f(scene.u.uYS, ys); let lr = null; for (const b of G.batches) { const m = mats[b.m]; if (!kinds.includes(m.kind) || (b.ppl && !G.people) || !vis(b.room) || (ys < 0 && b.room === 'escalier')) continue; if (b.room !== lr) { setRoom(b.room); lr = b.room; } useMat(m, dim); gl.bindVertexArray(b.vao);
       if (b.idx) gl.drawElements(gl.TRIANGLES, b.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, b.n); } };
     const mirror = cam.fy > -0.3;
     const folk = (ys, dim) => { if (!G.people) return; gl.uniform1f(scene.u.uYS, ys); useMat(mats.people, dim); let lr = null; const nrm = [-V.f[0], 0, -V.f[2]], R = [Math.cos(cam.yaw), 0, Math.sin(cam.yaw)];
       for (const r of ROOMS) { if (!vis(r.id) || (ys < 0 && r.custom)) continue; const out = []; people.forEach(p => { if (p.room === r.id && (p.era ? p.era === G.era : !(G.era && p.room === 'carre')) && Math.hypot(p.x - cam.x, p.z - cam.z) > 0.9) bill(out, p.x, p.y || 0, p.z, p.h * 0.19, p.h, R, [0, 1, 0], nrm, p.v / 8, (p.v + 1) / 8); }); if (out.length) { setRoom(r.id); dyn(out); } } };
-    gl.disable(gl.BLEND); if (mirror) { pass(-1, ['opaque'], 0.8); folk(-1, 0.8); }
+    gl.disable(gl.BLEND); if (mirror) pass(-1, ['opaque', 'cut'], 0.8);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); pass(1, ['floor'], 1);
-    gl.disable(gl.BLEND); pass(1, ['opaque'], 1); folk(1, 1);
+    gl.disable(gl.BLEND); pass(1, ['opaque', 'cut'], 1);
     gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); pass(1, ['blend'], 1); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); pass(1, ['add'], 1);
     { const out = [], wrapN = (v, c) => c + ((((v - c) % 16) + 16) % 16) - 8;   // dust drifting in the light
       for (const m of motes) { const x = wrapN(m[0] + Math.sin(time * 0.07 + m[4]) * 0.5, cam.x), y = (m[1] + time * 0.8 * m[3]) % 6, z = wrapN(m[2] + Math.cos(time * 0.05 + m[4]) * 0.5, cam.z);

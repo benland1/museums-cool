@@ -227,7 +227,7 @@ body.film #film-stop{display:block}
     <button id="film" class="go" type="button">Play the film</button>
     <button id="toggle" type="button" aria-expanded="false" aria-controls="list">Show the works</button>
     <button id="snd" type="button" aria-pressed="true">Sound</button>
-    <button id="ppl" type="button" aria-pressed="false">Visitors</button>
+    <button id="ppl" type="button" aria-pressed="true">Visitors</button>
     <button id="dep" type="button" aria-pressed="true">Depth</button>
     <button id="era" type="button" aria-pressed="false">Travel to 1787</button>
     <button id="guide" type="button" aria-pressed="false">Audio guide</button>
@@ -328,7 +328,7 @@ body.film #film-stop{display:block}
 
   // build the rooms, then stream in the scans: the twelve film pictures first
   const bar=document.querySelector('#bar i'), enter=$('enter'), walk=$('walk');
-  if(G.start){ try{ G.start(); G.loadSurfaces('textures/'); const lite=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700; G.loadStatue(lite?'models/victory-lite.txt':'models/victory.txt').catch(e=>console.warn('statue',e)).then(()=>G.loadStatue(lite?'models/venus-lite.txt':'models/venus.txt', VENUS, 'antiques', 'venusReady')).catch(e=>console.warn('venus',e)); }catch(e){ document.body.classList.add('nogl'); console.error(e); } }
+  if(G.start){ try{ G.start(); G.loadSurfaces('textures/'); G.loadPeople('../people/').catch(e=>console.warn('people',e)); const lite=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700; G.loadStatue(lite?'models/victory-lite.txt':'models/victory.txt').catch(e=>console.warn('statue',e)).then(()=>G.loadStatue(lite?'models/venus-lite.txt':'models/venus.txt', VENUS, 'antiques', 'venusReady')).catch(e=>console.warn('venus',e)); }catch(e){ document.body.classList.add('nogl'); console.error(e); } }
   const loadDepth=w=>{ const d=new Image(); d.onload=()=>{ if(G.ready) G.setDepth(w,d); }; d.src='depth/'+w.id+'.png'; };
   const load=w=>new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>{ if(G.ready) G.setImage(w,im); else w.img=im; loadDepth(w); ok(); }; im.onerror=()=>no(new Error(w.title)); im.src='scans/'+w.id+'.jpg'; });
   const first=WORKS.filter(w=>w.featured), rest=WORKS.filter(w=>!w.featured); let done=0;
