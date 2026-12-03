@@ -4,7 +4,7 @@
   'use strict';
   const canvas = document.getElementById('gl');
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-  const G = (window.Gallery = { ready: false, paused: false, film: false, people: true, joy: { x: 0, y: 0 } });
+  const G = (window.Gallery = { ready: false, paused: false, film: false, people: false, joy: { x: 0, y: 0 } });
   if (!gl) { document.body.classList.add('nogl'); return; }
   const small = Math.min(innerWidth, innerHeight) < 700;
 
