@@ -29,7 +29,7 @@
   precision highp float;
   in vec3 vP; in vec3 vN; in vec2 vUV;
   uniform sampler2D uT; uniform vec3 uCam; uniform vec4 uL[${NL}]; uniform vec3 uLC[${NL}]; uniform int uNL;
-  uniform float uEm, uSpec, uAO, uMode, uDim, uOp; uniform vec3 uAmb;
+  uniform float uEm, uSpec, uAO, uMode, uDim, uOp, uMet; uniform vec3 uAmb;
   uniform sampler2D uD; uniform float uPom; uniform vec3 uTR; uniform vec2 uWH; uniform int uSteps;
   uniform float uInner; uniform vec4 uFogC; uniform vec2 uFogR;
   uniform float uTime; uniform vec4 uFlow, uWater, uTw, uDap;
@@ -84,7 +84,12 @@
       float dx=min(vP.x-uRoom.x,uRoom.y-vP.x), dz=min(vP.z-uRoom.z,uRoom.w-vP.z);
       if(Ng.y>0.5) ao*=mix(0.5,1.0,smoothstep(0.0,1.3,min(dx,dz)));
       else if(abs(Ng.y)<0.5){ float dc=abs(Ng.x)>abs(Ng.z)?dz:dx; ao*=mix(0.62,1.0,smoothstep(0.0,1.1,dc))*mix(0.6,1.0,smoothstep(0.0,0.9,vP.y-uRoomY.x))*mix(0.75,1.0,smoothstep(0.0,1.4,uRoomY.y-vP.y)); } }
-    vec3 c=base*(lit*ao*(1.0-uEm)+uEm*uEmK)+uSpec*sp*vec3(1.0,0.93,0.8)*ao; c*=uDim;
+    vec3 c=base*(lit*ao*(1.0-uEm)+uEm*uEmK)+uSpec*sp*vec3(1.0,0.93,0.8)*ao;
+    if(uMet>0.0){                                       // gilding and brass: tinted highlights and a soft room reflection
+      vec3 Rr=reflect(-V,N); float e=smoothstep(-0.35,0.95,Rr.y), fres=0.55+0.45*pow(1.0-max(dot(N,V),0.0),3.0);
+      vec3 env=mix(vec3(0.012,0.01,0.008),uAmb*0.9+vec3(0.07,0.06,0.045),e*e);
+      c=mix(c, base*(lit*ao*0.42+env*fres*ao*1.3)+uSpec*sp*base*3.0*ao, uMet); }
+    c*=uDim;
     if(uPom>0.0) c*=mix(0.78,1.04,dd);     // the far reaches of a picture sit in a little shadow
     float a=1.0; if(uMode>0.5 && uMode<1.5){ float fr=pow(1.0-clamp(V.y,0.0,1.0),2.5); a=mix(0.9,0.55,fr); }
     o=vec4(outC(c),a);
@@ -135,6 +140,29 @@
       for (let i = -60; i < 60; i++) { x.fillStyle = tones[(rnd() * tones.length) | 0]; x.fillRect(-S, i * pl, S * 2, pl - 1); x.fillStyle = 'rgba(40,22,8,0.55)'; x.fillRect(-S, i * pl + pl - 1, S * 2, 1);
         x.strokeStyle = 'rgba(50,28,10,0.12)'; for (let g = 0; g < 3; g++) { const yy = i * pl + 2 + rnd() * (pl - 4); x.beginPath(); x.moveTo(-S, yy); x.lineTo(S, yy + (rnd() - 0.5) * 2); x.stroke(); } }
       x.restore(); x.fillStyle = 'rgba(30,16,6,0.5)'; x.fillRect(col * colW, 0, 1, S); } speckle(c, 10); return c; }
+  function texGilt() { const c = cv(256, 256), x = c.getContext('2d'); x.fillStyle = '#a9823f'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 900; i++) { const a = Math.random(); x.fillStyle = a < 0.5 ? `rgba(255,232,160,${0.05 + Math.random() * 0.08})` : `rgba(90,58,18,${0.04 + Math.random() * 0.07})`; x.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+    x.globalAlpha = 0.12; for (let i = 0; i < 40; i++) { x.strokeStyle = Math.random() < 0.5 ? '#fff0c0' : '#6b4a1a'; x.lineWidth = 1; x.beginPath(); const y = Math.random() * 256; x.moveTo(0, y); x.lineTo(256, y + Math.random() * 6 - 3); x.stroke(); } x.globalAlpha = 1; return c; }
+  function texGiltDeep() { const c = texGilt(), x = c.getContext('2d'); x.fillStyle = 'rgba(70,44,12,.32)'; x.fillRect(0, 0, 256, 256); return c; }
+  // carved acanthus leaves and beads around the top of the frame, drawn as light-and-shade so they read as relief
+  function texGiltOrn() { const c = cv(256, 128), x = c.getContext('2d'); x.fillStyle = '#9c7536'; x.fillRect(0, 0, 256, 128);
+    const leaf = (cx, flip) => { x.save(); x.translate(cx, 64); x.scale(flip, 1);
+      const g = x.createLinearGradient(-40, -50, 40, 50); g.addColorStop(0, '#f6dc96'); g.addColorStop(0.45, '#d4ab5c'); g.addColorStop(1, '#6e4c1c'); x.fillStyle = g;
+      x.beginPath(); x.moveTo(-56, 52); x.bezierCurveTo(-60, 0, -20, -40, 4, -58); x.bezierCurveTo(14, -30, 40, -10, 56, 52); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(70,44,12,.75)'; x.lineWidth = 3; for (let k = -2; k <= 2; k++) { x.beginPath(); x.moveTo(k * 9, 52); x.quadraticCurveTo(k * 14, 0, k * 6 + 4, -44); x.stroke(); }
+      x.strokeStyle = 'rgba(255,240,190,.55)'; x.lineWidth = 1.5; for (let k = -2; k <= 2; k++) { x.beginPath(); x.moveTo(k * 9 + 3, 50); x.quadraticCurveTo(k * 14 + 3, 0, k * 6 + 7, -40); x.stroke(); }
+      x.restore(); };
+    leaf(64, 1); leaf(192, -1);
+    for (let i = 0; i < 8; i++) { const bx = 16 + i * 32; [[6, '#5e3f15'], [5, '#e9c97c'], [2.2, '#fff2c4']].forEach(([r, col], k) => { x.fillStyle = col; x.beginPath(); x.arc(bx - k * 0.8, 120 - k * 0.8, r, 0, 7); x.fill(); x.beginPath(); x.arc(bx - k * 0.8, 8 - k * 0.8, r, 0, 7); x.fill(); }); }
+    return c; }
+  function texEbony() { const c = cv(256, 64), x = c.getContext('2d'); x.fillStyle = '#0f0c0a'; x.fillRect(0, 0, 256, 64);
+    for (let i = 0; i < 256; i += 4) { x.fillStyle = i % 8 ? 'rgba(255,240,220,.06)' : 'rgba(0,0,0,.4)'; x.fillRect(i, 0, 2, 64); } return c; }   // the ripple: fine ridges across the moulding
+  function texVelvet() { const c = cv(128, 64), x = c.getContext('2d'); x.fillStyle = '#6a1720'; x.fillRect(0, 0, 128, 64);
+    for (let i = -64; i < 128; i += 10) { x.strokeStyle = 'rgba(20,0,4,.35)'; x.lineWidth = 4; x.beginPath(); x.moveTo(i, 64); x.lineTo(i + 64, 0); x.stroke(); x.strokeStyle = 'rgba(255,170,170,.12)'; x.lineWidth = 2; x.beginPath(); x.moveTo(i + 4, 64); x.lineTo(i + 68, 0); x.stroke(); } return c; }
+  function texTufted() { const c = cv(256, 256), x = c.getContext('2d'); x.fillStyle = '#3a221b'; x.fillRect(0, 0, 256, 256);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const cx = i * 64 + (j % 2) * 32, cy = j * 64 + 32, g = x.createRadialGradient(cx, cy, 2, cx, cy, 40); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(0.25, 'rgba(0,0,0,.05)'); g.addColorStop(0.7, 'rgba(255,220,200,.08)'); g.addColorStop(1, 'rgba(0,0,0,.2)'); x.fillStyle = g; x.fillRect(cx - 40, cy - 40, 80, 80);
+      x.fillStyle = '#1a0f0c'; x.beginPath(); x.arc(cx, cy, 3.2, 0, 7); x.fill(); }
+    speckle(c, 10); return c; }
   function texGold() { const c = cv(128, 128), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128);
     ['#7a5a22', '#d9bd6f', '#a8873c', '#f0dc98', '#8f6f2c', '#c9a85a', '#6f5120'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col)); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(70,45,10,.35)'; x.beginPath(); x.arc(i * 8 + 4, 40, 2.4, 0, 7); x.arc(i * 8 + 4, 92, 2, 0, 7); x.fill(); x.fillStyle = 'rgba(255,240,190,.4)'; x.beginPath(); x.arc(i * 8 + 3.2, 39, 1, 0, 7); x.fill(); }
@@ -235,6 +263,53 @@
   function mat(name, src, o) { mats[name] = Object.assign({ tex: mkTex(src, !(o && o.clamp)), em: 0, spec: 0, ao: 0, kind: 'opaque', op: 1 }, o || {}); }
   function B(m) { const k = cur + '|' + m; return raw[k] || (raw[k] = []); }
   function quad(m, a, b, c, d, n, uv) { const A = B(m), v = (p, i) => A.push(p[0], p[1], p[2], n[0], n[1], n[2], uv[i], uv[i + 1]); v(a, 0); v(b, 2); v(c, 4); v(a, 0); v(c, 4); v(d, 6); }
+  // ---- modelled details: smooth-shaded triangles, swept mouldings and turned (lathe) parts ----
+  function tri3(m, a, b, c) { const A = B(m); for (const v of [a, b, c]) A.push(v.p[0], v.p[1], v.p[2], v.n[0], v.n[1], v.n[2], v.u, v.v); }
+  // per-segment end normals of a 2D profile; neighbouring segments are smoothed unless they meet at a crease
+  function profN(P, sg) { const seg = []; for (let i = 0; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], l = Math.hypot(dx, dy) || 1; seg.push([-dy / l * sg, dx / l * sg]); }
+    const sm = (s, t) => { if (!t || s[0] * t[0] + s[1] * t[1] < 0.55) return s; const a = [s[0] + t[0], s[1] + t[1]], l = Math.hypot(a[0], a[1]); return [a[0] / l, a[1] / l]; };
+    return seg.map((s, i) => [sm(s, seg[i - 1]), sm(s, seg[i + 1])]); }
+  const arcPts = (P, cx, cy, rx, ry, a0, a1, n) => { for (let i = 0; i <= n; i++) { const t = (a0 + (a1 - a0) * i / n) * Math.PI / 180; P.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); } return P; };
+  // sweep a moulding profile [outward offset, height] around a rectangle (mitred corners).
+  // O = origin, U/V = the rectangle's axes, Nn = the direction the profile rises in; kinds(i) -> {m, rep} per profile segment
+  function sweepRect(O, U, V, Nn, a0, a1, b0, b1, P, kinds) {
+    const NS = profN(P, 1), cs = [[a0, b0, -1, -1], [a1, b0, 1, -1], [a1, b1, 1, 1], [a0, b1, -1, 1]], L = [0];
+    for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const at = (a, b, d) => [O[0] + U[0] * a + V[0] * b + Nn[0] * d, O[1] + U[1] * a + V[1] * b + Nn[1] * d, O[2] + U[2] * a + V[2] * b + Nn[2] * d];
+    for (let s = 0; s < 4; s++) { const A = cs[s], Bc = cs[(s + 1) % 4], od = [[0, -1], [1, 0], [0, 1], [-1, 0]][s], W = [U[0] * od[0] + V[0] * od[1], U[1] * od[0] + V[1] * od[1], U[2] * od[0] + V[2] * od[1]];
+      for (let i = 0; i < P.length - 1; i++) { const k = kinds(i), V2 = (C, j, nn) => { const o = P[j][0], a = C[0] + C[2] * o, b = C[1] + C[3] * o, along = (s % 2 ? b - b0 : a - a0);
+          return { p: at(a, b, P[j][1]), n: [W[0] * nn[0] + Nn[0] * nn[1], W[1] * nn[0] + Nn[1] * nn[1], W[2] * nn[0] + Nn[2] * nn[1]], u: along / (k.rep || 0.5), v: k.bi ? (L[j] - L[k.bi[0]]) / (L[k.bi[1]] - L[k.bi[0]]) : L[j] * 4 }; };
+        const p0 = V2(A, i, NS[i][0]), p1 = V2(A, i + 1, NS[i][1]), q0 = V2(Bc, i, NS[i][0]), q1 = V2(Bc, i + 1, NS[i][1]); tri3(k.m, p0, q0, q1); tri3(k.m, p0, q1, p1); } } }
+  // a turned part: profile [radius, height] from the bottom up
+  function lathe(m, cx, y0, cz, P, segs, rep) { const NS = profN(P.map(([r, y]) => [y, r]), 1).map(e => e.map(n => [n[1], n[0]])), L = [0];
+    for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    for (let j = 0; j < segs; j++) { const t0 = j / segs * Math.PI * 2, t1 = (j + 1) / segs * Math.PI * 2;
+      for (let i = 0; i < P.length - 1; i++) { const V2 = (t, k, nn) => ({ p: [cx + Math.cos(t) * P[k][0], y0 + P[k][1], cz + Math.sin(t) * P[k][0]], n: [Math.cos(t) * nn[0], nn[1], Math.sin(t) * nn[0]], u: t / Math.PI * (rep || 1), v: L[k] * 3 });
+        const a = V2(t0, i, NS[i][0]), b = V2(t0, i + 1, NS[i][1]), c = V2(t1, i, NS[i][0]), d = V2(t1, i + 1, NS[i][1]); tri3(m, a, c, d); tri3(m, a, d, b); } } }
+  // a round tube along a path (rope, rails)
+  function tube(m, pts, r, segs) { const rings = pts.map((p, i) => { const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)], T = [q[0] - o[0], q[1] - o[1], q[2] - o[2]], tl = Math.hypot(...T);
+      T[0] /= tl; T[1] /= tl; T[2] /= tl; let A = [T[1] * 0 - T[2] * 1, T[2] * 0 - T[0] * 0, T[0] * 1 - T[1] * 0]; if (Math.hypot(...A) < 0.1) A = [1, 0, 0]; const al = Math.hypot(...A); A = A.map(v => v / al);
+      const Bv = [T[1] * A[2] - T[2] * A[1], T[2] * A[0] - T[0] * A[2], T[0] * A[1] - T[1] * A[0]];
+      return Array.from({ length: segs + 1 }, (_, j) => { const t = j / segs * Math.PI * 2, n = [A[0] * Math.cos(t) + Bv[0] * Math.sin(t), A[1] * Math.cos(t) + Bv[1] * Math.sin(t), A[2] * Math.cos(t) + Bv[2] * Math.sin(t)];
+        return { p: [p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r], n, u: i * 0.25, v: j / segs }; }); });
+    for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < segs; j++) { tri3(m, rings[i][j], rings[i + 1][j], rings[i + 1][j + 1]); tri3(m, rings[i][j], rings[i + 1][j + 1], rings[i][j + 1]); } }
+  // the profile of a carved gilt frame: sight edge, bead, deep cove, an ornamented torus and an outer ogee down to the wall
+  function giltProfile(fw, base) { const H = 0.055 + fw * 0.4, Y = g => base + g * H, P = [[-0.012, base + 0.003], [-0.012, Y(0.12)]];
+    arcPts(P, fw * 0.035, Y(0.12), fw * 0.047, H * 0.12, 180, 0, 6); P.push([fw * 0.1, Y(0.12)]);
+    arcPts(P, fw * 0.1, Y(0.8), fw * 0.44, H * 0.68, 270, 360, 8); P.push([fw * 0.56, Y(0.84)]);
+    const t0 = P.length - 1; arcPts(P, fw * 0.72, Y(0.84), fw * 0.16, H * 0.16, 180, 0, 9); const t1 = P.length - 1;
+    arcPts(P, fw * 0.88, Y(0.6), fw * 0.08, H * 0.24, 90, 0, 4); arcPts(P, fw * 1.0, Y(0.6), fw * 0.04, H * 0.24, 180, 270, 3); P.push([fw * 1.0, 0.004]);
+    return { P, orn: [t0, t1] }; }
+  // a black Dutch frame: gilt sight edge, a stepped flat with ripple mouldings, and a raised ogee
+  function ebonyProfile(fw, base) { const H = 0.035 + fw * 0.18, Y = g => base + g * H, P = [[-0.012, base + 0.003], [-0.012, Y(0.18)], [fw * 0.02, Y(0.3)], [fw * 0.05, Y(0.3)]];
+    const g1 = P.length - 1; P.push([fw * 0.06, Y(0.45)], [fw * 0.3, Y(0.62)]); arcPts(P, fw * 0.42, Y(0.62), fw * 0.12, H * 0.32, 180, 90, 4); arcPts(P, fw * 0.42, Y(1.24), fw * 0.18, H * 0.3, 270, 360, 4);
+    P.push([fw * 0.66, Y(1.0)], [fw * 0.92, Y(0.86)]); arcPts(P, fw * 0.92, Y(0.5), fw * 0.08, H * 0.36, 90, 0, 4); P.push([fw * 1.0, 0.004]);
+    return { P, gilt: [0, g1] }; }
+  function giltFrame(at, R, N, hw, y0, y1, fw, base, style) { const O = at(0, 0, 0), U = R, V = [0, 1, 0];
+    if (style === 'ebony') { const { P, gilt } = ebonyProfile(fw, base); sweepRect(O, U, V, N, -hw, hw, y0, y1, P, i => i < gilt[1] ? { m: 'gilt' } : { m: 'ebony', rep: 0.05 }); return; }
+    const { P, orn } = giltProfile(fw, base);
+    sweepRect(O, U, V, N, -hw, hw, y0, y1, P, i => i >= orn[0] && i < orn[1] ? { m: 'giltOrn', rep: Math.max(0.07, fw * 0.32), bi: orn } : { m: i > orn[1] ? 'giltDeep' : 'gilt' });
+  }
   function box(m, x0, y0, z0, x1, y1, z1, s) { s = s || 1; const q = (a, b, c, d, n, ua, va, ub, vb) => quad(m, a, b, c, d, n, [ua * s, va * s, ub * s, va * s, ub * s, vb * s, ua * s, vb * s]);
     q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], x0, y0, x1, y1); q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], x1, y0, x0, y1);
     q([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], z1, y0, z0, y1); q([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], z0, y0, z1, y1);
@@ -253,6 +328,8 @@
     mat('floor', texParquet(), { kind: 'floor', spec: 0.4 });
     mat('wallRed', texDamask('#7b2228', '#8a2a30', '#6a1b21'), { ao: 1 }); mat('wallNavy', texDamask('#1b2740', '#202e4a', '#162036'), { ao: 1 }); mat('wallGrey', texFlat('#b9ae9c', 10), { ao: 1 });
     mat('marble', texFlat('#3a2a28', 12, '230,210,200'), { spec: 0.3 }); mat('porphyry', texFlat('#6e3b34', 22, '240,220,210', 14), { spec: 0.55 }); mat('stone', texFlat('#c9bfa9', 10, '120,105,90'), { ao: 1 });
+    mat('gilt', texGilt(), { spec: 1.1, met: 1 }); mat('giltDeep', texGiltDeep(), { spec: 0.9, met: 1 }); mat('giltOrn', texGiltOrn(), { spec: 1.0, met: 1 }); mat('ebony', texEbony(), { spec: 0.9, met: 0.25 });
+    mat('brass', texGilt(), { spec: 1.3, met: 1 }); mat('velvet', texVelvet(), { spec: 0.08 }); mat('tufted', texTufted(), { spec: 0.35 }); mat('turned', texFlat('#3b2616', 12), { spec: 0.5 });
     mat('gold', texGold(), { spec: 0.9, em: 0.14 }); mat('coffer', texCoffer(), {}); mat('cove', texCove(), {}); mat('painted', texPainted(), { em: 0.35 }); mat('sky', texSky(), { em: 1, emk: 1.9 });
     mat('leather', texFlat('#2a1b17', 10), { spec: 0.3 }); mat('wood', texFlat('#3b2616', 12), { spec: 0.3 }); mat('rope', texFlat('#5c1a20', 14), {});
     mat('shadow', texSoft('#000', 22), { kind: 'blend', op: 0.5, clamp: true }); mat('pool', texSoft('#fff3d6', 26), { kind: 'add', op: 0.09, clamp: true });
@@ -301,7 +378,12 @@
       [[H.x0 + 3.1, zc - 1.5, 2, 1.7], [H.x0 + 3.6, zc + 1.2, 5, 1.62], [H.x0 + 6.2, zc + 3.4, 7, 1.76]].forEach(([px, pz, v, hh]) => people.push({ room: 'horloge', x: px, z: pz, v, h: hh })); }
     // benches
     [['nef', -22, 4.6], ['nef', -8, -4.6], ['nef', 8, 4.6], ['nef', 22, -4.6], ['manet', -25, -14.6], ['courbet', -6, -13.5], ['courbet', 7, -13.5], ['impress', -16, 16.4], ['impress', -6, 13.2], ['vangogh', 8, 16.6], ['vangogh', 20, 12.6]].forEach(([rm, bx, bz]) => { cur = rm; (G.seats = G.seats || []).push([rm, bx, bz]);
-      box('leather', bx - 1.3, 0.32, bz - 0.4, bx + 1.3, 0.48, bz + 0.4, 1); box('wood', bx - 1.2, 0, bz - 0.3, bx + 1.2, 0.32, bz + 0.3, 1);
+      { const x0 = bx - 1.3, x1 = bx + 1.3, z0 = bz - 0.4, z1 = bz + 0.4, cush = [[0, 0]]; arcPts(cush, -0.03, 0.06, 0.06, 0.07, 0, 90, 5); cush.push([-0.14, 0.135]);
+        sweepRect([0, 0.38, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0], x0 + 0.03, x1 - 0.03, z0 + 0.03, z1 - 0.03, cush, () => ({ m: 'tufted', rep: 0.7 }));
+        quad('tufted', [x0 + 0.17, 0.516, z1 - 0.17], [x1 - 0.17, 0.516, z1 - 0.17], [x1 - 0.17, 0.516, z0 + 0.17], [x0 + 0.17, 0.516, z0 + 0.17], [0, 1, 0], [0, 0, (x1 - x0) / 0.8, 0, (x1 - x0) / 0.8, 1, 0, 1]);
+        box('turned', x0 + 0.06, 0.31, z0 + 0.06, x1 - 0.06, 0.38, z1 - 0.06, 1);
+        const leg = [[0.02, 0], [0.032, 0.02], [0.026, 0.06], [0.04, 0.12], [0.03, 0.2], [0.042, 0.26], [0.036, 0.31], [0, 0.31]];
+        [[x0 + 0.12, z0 + 0.12], [x1 - 0.12, z0 + 0.12], [x0 + 0.12, z1 - 0.12], [x1 - 0.12, z1 - 0.12]].forEach(([lx, lz]) => lathe('turned', lx, 0, lz, leg, 10)); }
       quad('shadow', [bx - 1.9, 0.014, bz + 1], [bx + 1.9, 0.014, bz + 1], [bx + 1.9, 0.014, bz - 1], [bx - 1.9, 0.014, bz - 1], [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
       blocked.push({ x0: bx - 1.6, x1: bx + 1.6, z0: bz - 0.7, z1: bz + 0.7 }); });
 
@@ -437,9 +519,7 @@
       mat('p:' + w.id, placeholder(w), { em: 0.88, clamp: true }); mat('l:' + w.id, texPlacard(w), { em: 0.8, clamp: true });
       quad('p:' + w.id, at(-hw, y0, dep), at(hw, y0, dep), at(hw, y1, dep), at(-hw, y1, dep), N, [0, 1, 1, 1, 1, 0, 0, 0]);
       const fw = w.fw, fd = 0.17, bar = (a0, a1, ya, yb, d0, d1, m) => { const p = at(a0, ya, d0), q = at(a1, yb, d1); box(m, Math.min(p[0], q[0]), ya, Math.min(p[2], q[2]), Math.max(p[0], q[0]), yb, Math.max(p[2], q[2]), 3); };
-      [[0, fd, fw, 'gold'], [fd, fd + 0.05, fw * 0.4, 'gold']].forEach(([d0, d1, wd, m], k) => { const o = k ? fw * 0.45 : 0;   // outer moulding and a raised inner rail
-        bar(-hw - fw + o, hw + fw - o, y0 - fw + o, y0 - fw + o + wd, d0, d1, m); bar(-hw - fw + o, hw + fw - o, y1 + fw - o - wd, y1 + fw - o, d0, d1, m);
-        bar(-hw - fw + o, -hw - fw + o + wd, y0 - fw + o, y1 + fw - o, d0, d1, m); bar(hw + fw - o - wd, hw + fw - o, y0 - fw + o, y1 + fw - o, d0, d1, m); });
+      giltFrame(at, R, N, hw, y0, y1, fw, dep, w.frame || ('gilt'));
       const sp = fw + 0.35 + Math.min(0.5, w.h * 0.08); quad('shadow', at(-hw - sp, y0 - sp * 1.5, 0.006), at(hw + sp, y0 - sp * 1.5, 0.006), at(hw + sp, y1 + sp * 0.7, 0.006), at(-hw - sp, y1 + sp * 0.7, 0.006), N, [0, 1, 1, 1, 1, 0, 0, 0]);
       const la = hw + fw + 0.14, lw = 0.32, lh = 0.2, ly = Math.min(1.3, y0 + 0.1);
       quad('l:' + w.id, at(la, ly, 0.02), at(la + lw, ly, 0.02), at(la + lw, ly + lh, 0.02), at(la, ly + lh, 0.02), N, [0, 1, 1, 1, 1, 0, 0, 0]);
@@ -456,8 +536,9 @@
       let t = gap; ws.forEach(w => { const c = t + w.fw + w.w / 2, a = rv > 0 ? hg.a0 + c : hg.a1 - c; place(w, r, ax === 'x' ? a : fixed, ax === 'x' ? fixed : a, n); t += w.w + 2 * w.fw + gap; });
       if (r.id !== 'galerie') { cur = layer(r.id); const off = 0.95, sg = n[0] + n[1], P = (a, y, o) => ax === 'x' ? [a, y, fixed + sg * o] : [fixed + sg * o, y, a];   // rope barrier
         const b = (lo, hi, ya, yb, o0, o1, m) => { const p = P(lo, ya, o0), q = P(hi, yb, o1); box(m, Math.min(p[0], q[0]), ya, Math.min(p[2], q[2]), Math.max(p[0], q[0]), yb, Math.max(p[2], q[2]), 2); };
-        const L = hg.a1 - hg.a0, np = Math.max(2, Math.round(L / 2.4)); for (let i = 0; i <= np; i++) { const a = hg.a0 + L * i / np; b(a - 0.025, a + 0.025, 0, 0.5, off - 0.025, off + 0.025, 'gold'); b(a - 0.06, a + 0.06, 0, 0.03, off - 0.06, off + 0.06, 'gold'); }
-        b(hg.a0, hg.a1, 0.43, 0.46, off - 0.012, off + 0.012, 'rope');
+        const L = hg.a1 - hg.a0, np = Math.max(2, Math.round(L / 2.4)); const post = [[0, 0], [0.15, 0], [0.15, 0.018], [0.12, 0.04], [0.06, 0.06], [0.03, 0.085], [0.022, 0.11], [0.022, 0.84], [0.034, 0.855], [0.034, 0.875], [0.02, 0.885]]; arcPts(post, 0, 0.925, 0.042, 0.042, -65, 90, 6).push([0, 0.968]);
+        for (let i = 0; i <= np; i++) { const a = hg.a0 + L * i / np, p = P(a, 0, off); lathe('brass', p[0], 0, p[2], post, 14);
+          if (i < np) { const q = P(hg.a0 + L * (i + 1) / np, 0, off), pts = []; for (let k = 0; k <= 14; k++) { const t = k / 14; pts.push([p[0] + (q[0] - p[0]) * t, 0.86 - 0.16 * 4 * t * (1 - t), p[2] + (q[2] - p[2]) * t]); } tube('velvet', pts, 0.019, 8); } }
         const p = P(hg.a0, 0, 0), q = P(hg.a1, 0, off + 0.3); blocked.push({ x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), z0: Math.min(p[2], q[2]), z1: Math.max(p[2], q[2]) }); } });
     const ml = WORKS.find(w => w.id === 'mona-lisa'); if (ml) place(ml, ROOMS.find(q => q.id === 'etats'), 0, 33, [0, -1]);
     hangSalon();
@@ -488,7 +569,7 @@
       const at = (a, y, d) => [x + R[0] * a + N[0] * d, y, z + R[2] * a + N[2] * d], uv = m.uv || [0, 1, 1, 1, 1, 0, 0, 0];
       quad(m.id, at(-hw, y0, dep), at(hw, y0, dep), at(hw, y1, dep), at(-hw, y1, dep), N, uv);
       const bar = (a0, a1, ya, yb, d0, d1) => { const p = at(a0, ya, d0), q = at(a1, yb, d1); box('gold', Math.min(p[0], q[0]), ya, Math.min(p[2], q[2]), Math.max(p[0], q[0]), yb, Math.max(p[2], q[2]), 3); };
-      bar(-hw - fw, hw + fw, y0 - fw, y0, 0, 0.13); bar(-hw - fw, hw + fw, y1, y1 + fw, 0, 0.13); bar(-hw - fw, -hw, y0, y1, 0, 0.13); bar(hw, hw + fw, y0, y1, 0, 0.13);
+      giltFrame(at, R, N, hw, y0, y1, fw, dep, 'gilt');
       quad('shadow', at(-hw - fw - 0.25, y0 - fw - 0.35, 0.006), at(hw + fw + 0.25, y0 - fw - 0.35, 0.006), at(hw + fw + 0.25, y1 + fw + 0.15, 0.006), at(-hw - fw - 0.25, y1 + fw + 0.15, 0.006), N, [0, 1, 1, 1, 1, 0, 0, 0]);
       return { x, z, N, R, y0, hw }; };
     // the pictures we know were there: big ones high and central as in Martini's print, portraits near the eye
@@ -625,7 +706,7 @@
     if (m.depth && G.depthOn) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.depth); gl.activeTexture(gl.TEXTURE0);
       gl.uniform1f(scene.u.uPom, m.work.pom * (insp && insp.w === m.work ? insp.boost : 1)); gl.uniform3fv(scene.u.uTR, m.work.r); gl.uniform2f(scene.u.uWH, m.work.w, m.work.h);
       gl.uniform1i(scene.u.uSteps, small ? 14 : Math.min(40, 18 + Math.round(m.work.pom * 40))); }
-    else gl.uniform1f(scene.u.uPom, 0); gl.uniform1f(scene.u.uEm, m.em); gl.uniform1f(scene.u.uSpec, m.spec); gl.uniform1f(scene.u.uAO, m.ao); gl.uniform1f(scene.u.uOp, m.op); gl.uniform1f(scene.u.uDim, dim);
+    else gl.uniform1f(scene.u.uPom, 0); gl.uniform1f(scene.u.uEm, m.em); gl.uniform1f(scene.u.uSpec, m.spec); gl.uniform1f(scene.u.uMet, m.met || 0); gl.uniform1f(scene.u.uAO, m.ao); gl.uniform1f(scene.u.uOp, m.op); gl.uniform1f(scene.u.uDim, dim);
     gl.uniform1f(scene.u.uMode, m.kind === 'floor' ? 1 : (m.kind === 'blend' || m.kind === 'add') ? 2 : m.kind === 'cut' ? 3 : 0); gl.bindTexture(gl.TEXTURE_2D, m.tex);
     gl.uniform1f(scene.u.uEmK, HDR && dim >= 1 ? (m.emk || 1) : 1); gl.uniform1f(scene.u.uUVS, m.uvs || 1);
     if (m.nrm) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, m.nrm); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(scene.u.uNS, m.ns || 1); } else gl.uniform1f(scene.u.uNS, 0); }
@@ -650,7 +731,7 @@
     gl.disable(gl.BLEND); pass(1, ['opaque', 'cut'], 1);
     gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); pass(1, ['blend'], 1); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); pass(1, ['add'], 1);
     { const out = [], wrapN = (v, c) => c + ((((v - c) % 16) + 16) % 16) - 8;   // dust drifting in the light
-      for (const m of motes) { const x = wrapN(m[0] + Math.sin(time * 0.07 + m[4]) * 0.5, cam.x), y = (m[1] + time * 0.8 * m[3]) % 6, z = wrapN(m[2] + Math.cos(time * 0.05 + m[4]) * 0.5, cam.z);
+      for (const m of motes.slice(0, 80)) { const x = wrapN(m[0] + Math.sin(time * 0.07 + m[4]) * 0.5, cam.x), y = (m[1] + time * 0.8 * m[3]) % 6, z = wrapN(m[2] + Math.cos(time * 0.05 + m[4]) * 0.5, cam.z);
         if (Math.hypot(x - cam.x, z - cam.z) > 1.6) bill(out, x, y + 0.2 + floorAt(x, z), z, m[3], m[3] * 2, V.r, V.u, [0, 1, 0], 0, 1); }
       setRoom(here); gl.uniform1f(scene.u.uYS, 1); useMat(mats.dot, 1); dyn(out); }
     gl.depthMask(true); gl.disable(gl.BLEND);
