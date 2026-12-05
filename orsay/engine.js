@@ -272,11 +272,11 @@
   const arcPts = (P, cx, cy, rx, ry, a0, a1, n) => { for (let i = 0; i <= n; i++) { const t = (a0 + (a1 - a0) * i / n) * Math.PI / 180; P.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); } return P; };
   // sweep a moulding profile [outward offset, height] around a rectangle (mitred corners).
   // O = origin, U/V = the rectangle's axes, Nn = the direction the profile rises in; kinds(i) -> {m, rep} per profile segment
-  function sweepRect(O, U, V, Nn, a0, a1, b0, b1, P, kinds) {
-    const NS = profN(P, 1), cs = [[a0, b0, -1, -1], [a1, b0, 1, -1], [a1, b1, 1, 1], [a0, b1, -1, 1]], L = [0];
+  function sweepRect(O, U, V, Nn, a0, a1, b0, b1, P, kinds, open) {   // open: no bottom side, the sides stop square at b0
+    const ob = open ? 0 : -1, NS = profN(P, 1), cs = [[a0, b0, -1, ob], [a1, b0, 1, ob], [a1, b1, 1, 1], [a0, b1, -1, 1]], L = [0];
     for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     const at = (a, b, d) => [O[0] + U[0] * a + V[0] * b + Nn[0] * d, O[1] + U[1] * a + V[1] * b + Nn[1] * d, O[2] + U[2] * a + V[2] * b + Nn[2] * d];
-    for (let s = 0; s < 4; s++) { const A = cs[s], Bc = cs[(s + 1) % 4], od = [[0, -1], [1, 0], [0, 1], [-1, 0]][s], W = [U[0] * od[0] + V[0] * od[1], U[1] * od[0] + V[1] * od[1], U[2] * od[0] + V[2] * od[1]];
+    for (let s = open ? 1 : 0; s < 4; s++) { const A = cs[s], Bc = cs[(s + 1) % 4], od = [[0, -1], [1, 0], [0, 1], [-1, 0]][s], W = [U[0] * od[0] + V[0] * od[1], U[1] * od[0] + V[1] * od[1], U[2] * od[0] + V[2] * od[1]];
       for (let i = 0; i < P.length - 1; i++) { const k = kinds(i), V2 = (C, j, nn) => { const o = P[j][0], a = C[0] + C[2] * o, b = C[1] + C[3] * o, along = (s % 2 ? b - b0 : a - a0);
           return { p: at(a, b, P[j][1]), n: [W[0] * nn[0] + Nn[0] * nn[1], W[1] * nn[0] + Nn[1] * nn[1], W[2] * nn[0] + Nn[2] * nn[1]], u: along / (k.rep || 0.5), v: k.bi ? (L[j] - L[k.bi[0]]) / (L[k.bi[1]] - L[k.bi[0]]) : L[j] * 4 }; };
         const p0 = V2(A, i, NS[i][0]), p1 = V2(A, i + 1, NS[i][1]), q0 = V2(Bc, i, NS[i][0]), q1 = V2(Bc, i + 1, NS[i][1]); tri3(k.m, p0, q0, q1); tri3(k.m, p0, q1, p1); } } }
@@ -310,6 +310,25 @@
     const { P, orn } = giltProfile(fw, base);
     sweepRect(O, U, V, N, -hw, hw, y0, y1, P, i => i >= orn[0] && i < orn[1] ? { m: 'giltOrn', rep: Math.max(0.07, fw * 0.32), bi: orn } : { m: i > orn[1] ? 'giltDeep' : 'gilt' });
   }
+  // a straight moulding along a wall: profile [out from the wall, up] listed from the bottom up; caps close the ends
+  const doorK = d => Math.min(1.9, Math.max(1, d.h / 3.4));   // grander doors get bolder mouldings
+  function run(O, T, Nn, Up, len, P, kinds, caps) { const NS = profN(P, -1), L = [0];
+    for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const at = (s, o, h) => [O[0] + T[0] * s + Nn[0] * o + Up[0] * h, O[1] + T[1] * s + Nn[1] * o + Up[1] * h, O[2] + T[2] * s + Nn[2] * o + Up[2] * h];
+    for (let i = 0; i < P.length - 1; i++) { const k = kinds(i), V2 = (s, j, nn) => ({ p: at(s, P[j][0], P[j][1]), n: [Nn[0] * nn[0] + Up[0] * nn[1], Nn[1] * nn[0] + Up[1] * nn[1], Nn[2] * nn[0] + Up[2] * nn[1]], u: s / (k.rep || 0.5), v: k.bi ? (L[j] - L[k.bi[0]]) / (L[k.bi[1]] - L[k.bi[0]]) : L[j] * 4 });
+      const a0 = V2(0, i, NS[i][0]), a1 = V2(0, i + 1, NS[i][1]), b0 = V2(len, i, NS[i][0]), b1 = V2(len, i + 1, NS[i][1]); tri3(k.m, a0, b0, b1); tri3(k.m, a0, b1, a1); }
+    (caps || []).forEach(end => { const s = end ? len : 0, sg = end ? 1 : -1, n = [T[0] * sg, T[1] * sg, T[2] * sg], c = { p: at(s, 0, (P[0][1] + P[P.length - 1][1]) / 2), n, u: 0, v: 0 }, m = kinds(0).m;
+      const ring = [[0, P[0][1]], ...P, [0, P[P.length - 1][1]]];
+      for (let j = 0; j < ring.length - 1; j++) { const p = { p: at(s, ring[j][0], ring[j][1]), n, u: ring[j][0] * 3, v: ring[j][1] * 3 }, q = { p: at(s, ring[j + 1][0], ring[j + 1][1]), n, u: ring[j + 1][0] * 3, v: ring[j + 1][1] * 3 }; tri3(m, c, p, q); } }); }
+  // classical profiles (metres)
+  const DADO = (() => { const P = [[0, 0], [0.045, 0.012], [0.05, 0.03]]; arcPts(P, 0.05, 0.06, 0.035, 0.03, -90, 90, 6); P.push([0.045, 0.1], [0.02, 0.11], [0, 0.112]); return P; })();
+  const CROWN = (() => { const P = [[0, 0], [0.025, 0.012], [0.025, 0.04]]; arcPts(P, 0.025, 0.06, 0.022, 0.02, -90, 90, 5); const g0 = P.length - 1;
+    P.push([0.05, 0.1], [0.06, 0.13]); arcPts(P, 0.06, 0.3, 0.17, 0.17, 270, 360, 7); const g1 = P.length - 1; P.push([0.25, 0.32], [0.27, 0.33], [0.27, 0.37], [0.25, 0.375], [0, 0.375]); P.g = [g0, g1]; return P; })();
+  const ARCHI = (() => { const P = [[-0.004, 0.001], [-0.004, 0.045], [0.05, 0.045], [0.055, 0.053], [0.13, 0.053]]; const f = P.length - 1;
+    arcPts(P, 0.148, 0.053, 0.018, 0.02, 180, 0, 5); const b = P.length - 1; P.push([0.17, 0.06]); arcPts(P, 0.17, 0.11, 0.07, 0.05, 270, 360, 5); arcPts(P, 0.28, 0.11, 0.04, 0.04, 180, 90, 3);
+    P.push([0.3, 0.15], [0.31, 0.15], [0.31, 0.0]); P.f = f; P.b = b; return P; })();
+  const CORNICE = (() => { const P = [[0, 0], [0.02, 0.012], [0.02, 0.05]]; arcPts(P, 0.02, 0.07, 0.02, 0.02, -90, 90, 4); const g0 = P.length - 1; P.push([0.04, 0.1]);
+    arcPts(P, 0.04, 0.24, 0.14, 0.14, 270, 360, 6); P.push([0.2, 0.25], [0.2, 0.32], [0.18, 0.34], [0, 0.35]); const R = P.reverse(); R.g = R.length - 1 - g0; return R; })();
   function box(m, x0, y0, z0, x1, y1, z1, s) { s = s || 1; const q = (a, b, c, d, n, ua, va, ub, vb) => quad(m, a, b, c, d, n, [ua * s, va * s, ub * s, va * s, ub * s, vb * s, ua * s, vb * s]);
     q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], x0, y0, x1, y1); q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], x1, y0, x0, y1);
     q([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], z1, y0, z0, y1); q([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], z0, y0, z1, y1);
@@ -498,15 +517,27 @@
     const solid = (lo, hi, y0, y1) => { if (hi - lo < 0.01) return;
       quad(r.wall, P(lo, y0), P(hi, y0), P(hi, y1), P(lo, y1), n, [lo / 1.3, -y0 / 1.3, hi / 1.3, -y0 / 1.3, hi / 1.3, -y1 / 1.3, lo / 1.3, -y1 / 1.3]);
       const dado = r.plain ? 'greyMarble' : 'marble', band = r.plain ? 'stone' : 'gold';
-      if (y0 === 0) { bx(dado, lo, hi, 0, r.plain ? 0.3 : 0.82, 0.07, 0.6); bx(band, lo, hi, r.plain ? 0.3 : 0.82, r.plain ? 0.36 : 0.9, 0.09, 2); }
-      bx(band, lo, hi, top - 0.34, top - 0.12, 0.16, 2); bx('stone', lo, hi, top - 0.12, top + 0.02, 0.26, 0.4); };
+      const ds = r.doors.filter(d => d.side === side), dA = ds.find(d => Math.abs(d.b - lo) < 1e-3), dB = ds.find(d => Math.abs(d.a - hi) < 1e-3), nearA = !!dA, nearB = !!dB;
+      const s0 = lo + (dA ? 0.31 * doorK(dA) : 0), s1 = hi - (dB ? 0.31 * doorK(dB) : 0), O = P(Math.min(s0, s1), 0, 0), T = ax === 'x' ? [1, 0, 0] : [0, 0, 1], U = [0, 1, 0], len = Math.abs(s1 - s0);
+      const oAt = y => [O[0], y, O[2]], dadoM = r.plain ? 'stone' : 'gilt';
+      if (y0 === 0) { bx(dado, lo, hi, 0, r.plain ? 0.3 : 0.82, 0.07, 0.6);
+        if (len > 0.05) run(oAt(r.plain ? 0.28 : 0.8), T, n, U, len, DADO, () => ({ m: dadoM, rep: 0.6 }), [nearA ? 0 : null, nearB ? 1 : null].filter(v => v !== null)); }
+      if (hi - lo > 0.05) run((p => [p[0], top - 0.36, p[2]])(P(lo, 0, 0)), T, n, U, hi - lo, CROWN, i => ({ m: i >= CROWN.g[0] && i < CROWN.g[1] ? 'stone' : (r.plain ? 'stone' : 'gilt'), rep: 0.6 }), []);
+    };
     let c = a0;
     r.doors.filter(d => d.side === side).sort((p, q) => p.a - q.a).forEach(d => { solid(c, d.a, 0, top); solid(d.a, d.b, d.h, top); const g = -0.31;
       quad('stone', P(d.a, 0), P(d.a, 0, g), P(d.a, d.h, g), P(d.a, d.h), ax === 'x' ? [1, 0, 0] : [0, 0, 1], [0, 0, 0.3, 0, 0.3, d.h / 2, 0, d.h / 2]);
       quad('stone', P(d.b, 0), P(d.b, 0, g), P(d.b, d.h, g), P(d.b, d.h), ax === 'x' ? [-1, 0, 0] : [0, 0, -1], [0, 0, 0.3, 0, 0.3, d.h / 2, 0, d.h / 2]);
       quad('stone', P(d.a, d.h), P(d.b, d.h), P(d.b, d.h, g), P(d.a, d.h, g), [0, -1, 0], [0, 0, 1, 0, 1, 0.3, 0, 0.3]);
       quad('marble', P(d.a, 0.004), P(d.b, 0.004), P(d.b, 0.004, g), P(d.a, 0.004, g), [0, 1, 0], [0, 0, 1, 0, 1, 0.3, 0, 0.3]);
-      bx('gold', d.a - 0.2, d.a, 0, d.h + 0.2, 0.06, 2); bx('gold', d.b, d.b + 0.2, 0, d.h + 0.2, 0.06, 2); bx('gold', d.a, d.b, d.h, d.h + 0.2, 0.06, 2); bx('stone', d.a - 0.3, d.b + 0.3, d.h + 0.2, d.h + 0.42, 0.12, 0.4);
+      { // a carved architrave around the opening, a frieze and a crowning cornice with returns
+        const T = ax === 'x' ? [1, 0, 0] : [0, 0, 1], O = P(0, 0, 0), stone = 'stone', g = r.plain ? 'stone' : 'gilt', k = doorK(d), W = 0.31 * k;
+        const AR = Object.assign(ARCHI.map(([o, h]) => [o * k, h * k]), { f: ARCHI.f, b: ARCHI.b }), CO = Object.assign(CORNICE.map(([o, h]) => [o * k, h * k]), { g: CORNICE.g });
+        sweepRect(O, T, [0, 1, 0], n, d.a, d.b, 0.34 * k, d.h, AR, i => i < AR.f ? { m: stone, rep: 1 } : i < AR.b ? { m: g, rep: 0.5 } : i < AR.length - 3 ? { m: g, rep: 0.5 } : { m: stone, rep: 1 }, true);
+        const fz = d.h + W, fh = Math.min(0.42 * k, Math.max(0.24, (top - 0.4 - fz) * 0.4)), ch = fz + fh;
+        if (ch + 0.36 * k < top - 0.3) { bx(stone, d.a - W, d.b + W, fz, ch, 0.11 * k, 1);
+          sweepRect([O[0], ch, O[2]], T, n, [0, 1, 0], d.a - W - 0.05, d.b + W + 0.05, -0.5, 0.11 * k, CO, i => ({ m: i >= CO.g ? g : stone, rep: 0.6 })); }
+        [d.a - W - 0.02, d.b + 0.01].forEach(a0 => bx(stone, a0, a0 + W + 0.01, 0, 0.34 * k, 0.17 * k, 1)); }   // plinth blocks at the foot
       c = d.b; });
     solid(c, a1, 0, top);
   }
