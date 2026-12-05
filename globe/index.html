@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Museums.cool: walk the world's great museums</title>
+<meta name="description" content="Spin the globe, fly to the world's great museums in photorealistic 3D, and walk inside them. Real masterpieces at their true size.">
+<meta property="og:title" content="Museums.cool">
+<meta property="og:description" content="Spin the globe, fly to the world's great museums in 3D, and walk inside them.">
+<meta property="og:image" content="https://museums.cool/img/og.jpg">
+<meta property="og:url" content="https://museums.cool/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05060a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/cesium@1.120.0/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<style>
+  :root{--bg:#05060a;--ink:#f1ead9;--muted:#a99f8a;--gilt:#d4ae62;--gilt2:#f3d79a;--line:rgba(212,174,98,.26);--glass:rgba(10,11,16,.62);
+    --display:"Cormorant Garamond",Georgia,serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box} html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--body)}
+  a{color:inherit} button{font:inherit;color:inherit}
+  #globe{position:fixed;inset:0}
+  .cesium-viewer-bottom{left:auto!important;right:14px!important;bottom:8px!important;opacity:.75}
+  .cesium-widget-credits{font-size:10px!important}
+  /* cinematic layers */
+  .vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 62% 50%,transparent 40%,rgba(0,0,0,.55) 100%);z-index:2;transition:opacity 1.2s}
+  .grain{position:fixed;inset:-50%;pointer-events:none;z-index:3;opacity:.06;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");animation:grain 1.2s steps(6) infinite}
+  @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+  /* loader */
+  #veil{position:fixed;inset:0;z-index:50;background:#030305;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity 1.6s ease}
+  #veil.gone{opacity:0;pointer-events:none}
+  #veil .m{font:600 13px/1 var(--body);letter-spacing:.42em;text-transform:uppercase;color:var(--gilt)}
+  #veil .bar{width:180px;height:1px;background:rgba(212,174,98,.2);overflow:hidden}
+  #veil .bar i{display:block;height:100%;width:30%;background:var(--gilt);animation:load 1.6s ease-in-out infinite}
+  @keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+  /* intro headline */
+  #intro{position:fixed;z-index:6;left:calc(var(--panel) + clamp(28px,5vw,80px));bottom:clamp(90px,14vh,150px);max-width:620px;pointer-events:none;transition:opacity 1s ease,transform 1.2s ease}
+  #intro.hide{opacity:0;transform:translateY(16px)}
+  #intro .k{font:600 12px/1 var(--body);letter-spacing:.32em;text-transform:uppercase;color:var(--gilt);margin:0 0 18px}
+  #intro h1{font:500 clamp(46px,6.4vw,96px)/.92 var(--display);margin:0;letter-spacing:-.01em;text-shadow:0 2px 30px rgba(0,0,0,.6)}
+  #intro h1 i{color:var(--gilt2)}
+  #intro p{font-size:clamp(15px,1.5vw,18px);line-height:1.55;color:#d6cdb8;margin:22px 0 0;max-width:480px;text-shadow:0 1px 12px rgba(0,0,0,.8)}
+  #intro .hint{margin-top:26px;font:400 11px/1 var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+  /* side panel */
+  :root{--panel:min(400px,34vw)}
+  #panel{position:fixed;z-index:10;top:14px;left:14px;bottom:14px;width:var(--panel);display:flex;flex-direction:column;background:var(--glass);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border:1px solid var(--line);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+  #panel:before{content:"";position:absolute;inset:5px;border:1px solid rgba(212,174,98,.09);pointer-events:none}
+  .ph{padding:24px 24px 16px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .brand a{text-decoration:none;font:600 13px/1 var(--body);letter-spacing:.3em;text-transform:uppercase;color:var(--gilt)}
+  .brand .count{font:400 11px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+  .ph h2{font:500 30px/1.05 var(--display);margin:16px 0 14px}
+  .ph h2 i{color:var(--gilt2)}
+  .search{display:flex;align-items:center;gap:10px;border:1px solid rgba(241,234,217,.16);padding:10px 12px;background:rgba(0,0,0,.25)}
+  .search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font:500 14px var(--body)}
+  .search input::placeholder{color:#7f7765}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .chip{border:1px solid rgba(241,234,217,.16);background:none;padding:6px 10px;font-size:12px;letter-spacing:.04em;cursor:pointer;color:#cfc6b2}
+  .chip.on{border-color:var(--gilt);color:var(--gilt2);background:rgba(212,174,98,.1)}
+  #list{flex:1;overflow:auto;padding:10px 10px 18px;scrollbar-width:thin;scrollbar-color:rgba(212,174,98,.3) transparent}
+  .grp{font:600 10px/1 var(--body);letter-spacing:.26em;text-transform:uppercase;color:var(--muted);padding:16px 14px 8px}
+  .item{display:grid;grid-template-columns:74px 1fr;gap:14px;align-items:center;padding:10px;cursor:pointer;border:1px solid transparent;transition:background .25s,border-color .25s;text-align:left;width:100%;background:none}
+  .item:hover,.item.hot{background:rgba(212,174,98,.07);border-color:rgba(212,174,98,.22)}
+  .item.sel{background:rgba(212,174,98,.13);border-color:var(--gilt)}
+  .thumb{width:74px;height:56px;overflow:hidden;position:relative;background:linear-gradient(140deg,#1c1a16,#0d0c0a);border:1px solid rgba(212,174,98,.2)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.95)}
+  .thumb .yr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 italic 22px/1 var(--display);color:rgba(212,174,98,.7)}
+  .item b{display:block;font:600 19px/1.1 var(--display);letter-spacing:.005em}
+  .item small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
+  .tag{display:inline-block;margin-top:7px;font:600 9.5px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;padding:4px 7px}
+  .tag.open{background:var(--gilt);color:#1a1408}
+  .tag.soon{border:1px solid rgba(241,234,217,.22);color:#b9b09c}
+  .pf{border-top:1px solid var(--line);padding:12px 20px;font-size:11.5px;color:#8f8673;line-height:1.5}
+  .pf a{color:#bdb39d}
+  #toggle{display:none}
+  /* detail card */
+  #card{position:fixed;z-index:12;right:clamp(14px,2.4vw,36px);bottom:clamp(44px,7vh,80px);width:min(440px,calc(100vw - var(--panel) - 60px));background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);transform:translateY(24px);opacity:0;pointer-events:none;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+  #card.show{opacity:1;transform:none;pointer-events:auto}
+  #card .im{aspect-ratio:16/8;overflow:hidden;border-bottom:1px solid var(--line)}
+  #card .im img{width:100%;height:100%;object-fit:cover;display:block}
+  #card .bd{padding:22px 24px 24px}
+  #card .k{font:600 11px/1 var(--body);letter-spacing:.26em;text-transform:uppercase;color:var(--gilt);margin:0}
+  #card h3{font:500 clamp(30px,3vw,40px)/1 var(--display);margin:10px 0 4px}
+  #card .where{color:var(--muted);font-size:14px;margin:0 0 14px}
+  #card p.bl{font-size:15px;line-height:1.55;color:#ddd4c0;margin:0 0 16px}
+  #card ul{list-style:none;margin:0 0 18px;padding:0}
+  #card li{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(241,234,217,.09);font-size:14px;color:#d7cfbd}
+  #card li b{font:600 20px/1 var(--display);color:var(--gilt2);min-width:52px}
+  .acts{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:13px 20px;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;border:1px solid var(--gilt)}
+  .btn.go{background:var(--gilt);color:#1a1408} .btn.go:hover{background:var(--gilt2)}
+  .btn.ghost{background:none;color:var(--ink);border-color:rgba(241,234,217,.25)} .btn.ghost:hover{border-color:var(--gilt)}
+  .btn.dis{background:none;border-color:rgba(241,234,217,.18);color:#9c937f;cursor:default}
+  #card .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border:1px solid rgba(241,234,217,.2);background:rgba(0,0,0,.4);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  /* HUD */
+  #hud{position:fixed;z-index:8;left:calc(var(--panel) + 34px);bottom:14px;font:400 10.5px/1.5 var(--mono);letter-spacing:.08em;color:rgba(241,234,217,.62);text-transform:uppercase;display:flex;gap:18px;pointer-events:none;text-shadow:0 1px 6px #000}
+  #hud span b{color:var(--gilt2);font-weight:400}
+  #world{position:fixed;z-index:11;top:20px;right:20px;display:none}
+  #world.show{display:inline-flex}
+  #note{position:fixed;z-index:11;top:20px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);background:var(--glass);border:1px solid var(--line);padding:8px 12px;display:none}
+  /* pin hover tooltip */
+  #tip{position:fixed;z-index:9;pointer-events:none;padding:7px 10px;background:rgba(5,6,10,.85);border:1px solid var(--line);font:600 15px/1.1 var(--display);opacity:0;transition:opacity .2s;white-space:nowrap}
+  #tip small{display:block;font:400 10px/1.4 var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+  @media (max-width:820px){
+    :root{--panel:0px}
+    #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:min(58vh,520px);transform:translateY(calc(100% - 128px))}
+    #panel.up{transform:none}
+    #toggle{display:block;position:absolute;top:0;left:0;right:0;height:22px;background:none;border:0;cursor:pointer}
+    #toggle:after{content:"";position:absolute;left:50%;top:8px;width:44px;height:3px;margin-left:-22px;background:rgba(241,234,217,.35);border-radius:2px}
+    .ph{padding:22px 18px 12px} .ph h2{display:none}
+    #intro{left:22px;right:22px;bottom:auto;top:max(28px,env(safe-area-inset-top))}
+    #intro h1{font-size:46px} #intro p{font-size:15px} #intro .hint{display:none}
+    #card{left:8px;right:8px;width:auto;bottom:8px;max-height:70vh;overflow:auto;z-index:14}
+    #card .im{aspect-ratio:16/7}
+    #hud{display:none}
+    .cesium-viewer-bottom{bottom:136px!important}
+  }
+</style>
+</head>
+<body>
+<div id="globe"></div>
+<div class="vignette" id="vig"></div>
+<div class="grain"></div>
+
+<div id="veil"><div class="m">Museums.cool</div><div class="bar"><i></i></div></div>
+
+<section id="intro">
+  <p class="k">Museums.cool</p>
+  <h1>The world&rsquo;s great museums,<br><i>one door at a time.</i></h1>
+  <p>Spin the Earth, fly to a museum, and walk inside. Real masterpieces hung at their true size, rooms you can wander, and paintings you can step into.</p>
+  <p class="hint">Drag to spin &middot; scroll to zoom &middot; pick a museum</p>
+</section>
+
+<aside id="panel" aria-label="Museums">
+  <button id="toggle" aria-label="Show museums"></button>
+  <div class="ph">
+    <div class="brand"><a href="./">Museums.cool</a><span class="count" id="count"></span></div>
+    <h2>Choose a museum,<br><i>and fly there.</i></h2>
+    <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity=".6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search museums, cities, countries" autocomplete="off"></label>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div id="list"></div>
+  <div class="pf">3D cities: Google Photorealistic 3D Tiles via Cesium. Paintings: public-domain scans via Wikimedia Commons. <a href="../list/">Classic list view</a>. An independent project, not affiliated with any museum shown.</div>
+</aside>
+
+<article id="card" aria-live="polite">
+  <button class="x" id="cardx" aria-label="Back to the globe"><svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <div class="im" id="cim"></div>
+  <div class="bd">
+    <p class="k" id="ck"></p>
+    <h3 id="ct"></h3>
+    <p class="where" id="cw"></p>
+    <p class="bl" id="cb"></p>
+    <ul id="cs"></ul>
+    <div class="acts" id="ca"></div>
+  </div>
+</article>
+
+<button class="btn ghost" id="world"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Back to the globe</button>
+<div id="note"></div>
+<div id="hud"><span>Lat <b id="hlat">—</b></span><span>Lon <b id="hlon">—</b></span><span>Alt <b id="halt">—</b></span><span>Hdg <b id="hhdg">—</b></span></div>
+<div id="tip"></div>
+
+<script src="museums.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.120.0/Build/Cesium/Cesium.js"></script>
+<script>
+(() => {
+  // Cesium ion access token (public by design; restrict it to museums.cool in the Cesium ion dashboard)
+  const ION_TOKEN = new URLSearchParams(location.search).get('token') || '';
+  const C = window.Cesium, M = window.MUSEUMS, $ = id => document.getElementById(id);
+  const small = matchMedia('(max-width:820px)').matches;
+  const open = M.filter(m => m.status === 'open').length;
+  $('count').textContent = `${open} open · ${M.length - open} on the way`;
+
+  // ---------- list panel ----------
+  const regions = ['All', 'Open now', ...new Set(M.map(m => m.region))]; let region = 'All', query = '';
+  $('chips').innerHTML = regions.map(r => `<button class="chip${r === region ? ' on' : ''}" data-r="${r}">${r}</button>`).join('');
+  $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; region = b.dataset.r; [...$('chips').children].forEach(c => c.classList.toggle('on', c === b)); renderList(); };
+  $('q').oninput = e => { query = e.target.value.trim().toLowerCase(); renderList(); };
+  function renderList() {
+    const vis = M.filter(m => (region === 'All' || (region === 'Open now' ? m.status === 'open' : m.region === region)) &&
+      (!query || `${m.name} ${m.city} ${m.country}`.toLowerCase().includes(query)));
+    const groups = [['Walk in now', vis.filter(m => m.status === 'open')], ['On the way', vis.filter(m => m.status !== 'open')]];
+    $('list').innerHTML = groups.filter(g => g[1].length).map(([t, ms]) => `<div class="grp">${t}</div>` + ms.map(m =>
+      `<button class="item${sel && sel.id === m.id ? ' sel' : ''}" data-id="${m.id}"><span class="thumb">${m.img ? `<img src="${m.img}" alt="" loading="lazy">` : `<span class="yr">${m.founded}</span>`}</span>
+        <span><b>${m.name}</b><small>${m.city}, ${m.country}</small><span class="tag ${m.status}">${m.status === 'open' ? 'Walk in now' : 'Coming soon'}</span></span></button>`).join('')).join('') ||
+      '<div class="grp">No museums match</div>';
+  }
+  $('list').onclick = e => { const b = e.target.closest('.item'); if (b) select(M.find(m => m.id === b.dataset.id)); };
+  $('list').onmouseover = e => { const b = e.target.closest('.item'); hover(b ? b.dataset.id : null); };
+  $('list').onmouseleave = () => hover(null);
+  $('toggle').onclick = () => $('panel').classList.toggle('up');
+  let sel = null; renderList();
+
+  // ---------- the globe ----------
+  if (!C) { $('veil').classList.add('gone'); $('note').style.display = 'block'; $('note').textContent = '3D could not load. Try the classic list view below.'; return; }
+  const hasToken = !!ION_TOKEN; if (hasToken) C.Ion.defaultAccessToken = ION_TOKEN;
+  const viewer = new C.Viewer('globe', {
+    baseLayer: hasToken ? false : C.ImageryLayer.fromProviderAsync(C.TileMapServiceImageryProvider.fromUrl(C.buildModuleUrl('Assets/Textures/NaturalEarthII'))),
+    animation: false, timeline: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false, navigationHelpButton: false,
+    fullscreenButton: false, infoBox: false, selectionIndicator: false, scene3DOnly: true, requestRenderMode: false,
+    terrainProvider: undefined, msaaSamples: small ? 1 : 4, useBrowserRecommendedResolution: !small ? false : true
+  });
+  const scene = viewer.scene, cam = viewer.camera, globe = scene.globe;
+  scene.backgroundColor = C.Color.fromCssColorString('#020204');
+  scene.skyAtmosphere.show = true; scene.skyAtmosphere.atmosphereLightIntensity = 14; scene.skyAtmosphere.saturationShift = 0.05;
+  scene.fog.enabled = true; scene.fog.density = 2.0e-4; globe.showGroundAtmosphere = true; globe.enableLighting = false;
+  scene.sun.show = true; scene.moon.show = false; scene.highDynamicRange = false;
+  if (scene.postProcessStages.fxaa) scene.postProcessStages.fxaa.enabled = true;
+  viewer.resolutionScale = small ? Math.min(1, devicePixelRatio) : Math.min(1.5, devicePixelRatio);
+  const ssc = scene.screenSpaceCameraController; ssc.minimumZoomDistance = 60; ssc.maximumZoomDistance = 4.5e7; ssc.inertiaSpin = 0.93; ssc.inertiaZoom = 0.85;
+
+  let tiles = null;
+  (async () => {
+    if (hasToken) {
+      try {
+        tiles = await C.createGooglePhotorealistic3DTileset();
+        tiles.maximumScreenSpaceError = small ? 20 : 12; tiles.preloadFlightDestinations = true; tiles.dynamicScreenSpaceError = true;
+        scene.primitives.add(tiles); globe.show = false;
+      } catch (e) { console.warn('3D tiles', e); fallbackNote('Photorealistic 3D could not load, showing the plain globe.'); globe.show = true; }
+    } else fallbackNote('Preview mode: plain globe (3D city tiles need an access token).');
+  })();
+  function fallbackNote(t) { $('note').textContent = t; $('note').style.display = 'block'; setTimeout(() => $('note').style.display = 'none', 7000); }
+
+  // starting view: deep space over Europe and Africa
+  const home = (lon, lat, alt) => C.Cartesian3.fromDegrees(lon, lat, alt);
+  cam.setView({ destination: home(8, 26, small ? 3.4e7 : 2.3e7), orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 } });
+  let firstFrame = false; scene.postRender.addEventListener(() => { if (!firstFrame) { firstFrame = true; setTimeout(() => $('veil').classList.add('gone'), 900); } });
+
+  // ---------- pins ----------
+  function pinCanvas(isOpen, hot) {
+    const s = 96, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d'), r = s / 2;
+    const col = isOpen ? [243, 215, 154] : [241, 234, 217];
+    const grd = g.createRadialGradient(r, r, 0, r, r, r); grd.addColorStop(0, `rgba(${col},${hot ? .9 : .65})`); grd.addColorStop(.18, `rgba(${col},${hot ? .55 : .32})`); grd.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = grd; g.fillRect(0, 0, s, s);
+    g.beginPath(); g.arc(r, r, isOpen ? 9 : 6, 0, 7); g.fillStyle = isOpen ? '#f3d79a' : '#efe7d6'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = isOpen ? 'rgba(212,174,98,.95)' : 'rgba(241,234,217,.6)'; g.beginPath(); g.arc(r, r, isOpen ? 17 : 12, 0, 7); g.stroke();
+    return c;
+  }
+  const imgs = { o: pinCanvas(true), s: pinCanvas(false), oh: pinCanvas(true, true), sh: pinCanvas(false, true) };
+  const t0 = performance.now();
+  M.forEach((m, i) => {
+    m.pos = C.Cartesian3.fromDegrees(m.lon, m.lat, m.h + 40);
+    m.ent = viewer.entities.add({ id: m.id, position: m.pos,
+      billboard: { image: m.status === 'open' ? imgs.o : imgs.s, verticalOrigin: C.VerticalOrigin.CENTER, disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        scale: new C.CallbackProperty(() => { const k = (performance.now() - t0) / 1000; const base = m.status === 'open' ? .62 : .46; return (m === hot || m === sel ? base * 1.35 : base) * (1 + .08 * Math.sin(k * 2.2 + i)); }, false),
+        scaleByDistance: new C.NearFarScalar(2e3, 1.2, 2.4e7, .7), distanceDisplayCondition: new C.DistanceDisplayCondition(900, 5e7) },
+      label: { text: m.name, font: '600 17px "Cormorant Garamond", Georgia, serif', fillColor: C.Color.fromCssColorString(m.status === 'open' ? '#f3d79a' : '#efe7d6'),
+        outlineColor: C.Color.fromCssColorString('#05060a'), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(16, 0), horizontalOrigin: C.HorizontalOrigin.LEFT,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new C.DistanceDisplayCondition(900, m.status === 'open' ? 9e6 : 3.2e6),
+        translucencyByDistance: new C.NearFarScalar(1.5e6, 1, 9e6, 0.0) } });
+  });
+
+  // hover + click
+  let hot = null;
+  function hover(id) {
+    const m = id ? M.find(x => x.id === id) : null; if (m === hot) return; hot = m;
+    M.forEach(x => x.ent.billboard.image = x === hot || x === sel ? (x.status === 'open' ? imgs.oh : imgs.sh) : (x.status === 'open' ? imgs.o : imgs.s));
+    document.querySelectorAll('.item').forEach(b => b.classList.toggle('hot', !!m && b.dataset.id === m.id));
+  }
+  const handler = new C.ScreenSpaceEventHandler(scene.canvas);
+  handler.setInputAction(e => {
+    const p = scene.pick(e.endPosition), m = p && p.id && M.find(x => x.id === p.id.id); hover(m ? m.id : null);
+    const tip = $('tip'); if (m && !sel) { tip.innerHTML = `${m.name}<small>${m.city} · ${m.status === 'open' ? 'Walk in now' : 'Coming soon'}</small>`; tip.style.left = e.endPosition.x + 18 + 'px'; tip.style.top = e.endPosition.y + 14 + 'px'; tip.style.opacity = 1; scene.canvas.style.cursor = 'pointer'; }
+    else { tip.style.opacity = 0; scene.canvas.style.cursor = ''; }
+  }, C.ScreenSpaceEventType.MOUSE_MOVE);
+  handler.setInputAction(e => { const p = scene.pick(e.position), m = p && p.id && M.find(x => x.id === p.id.id); if (m) select(m); }, C.ScreenSpaceEventType.LEFT_CLICK);
+
+  // ---------- idle spin, user input ----------
+  let lastInput = performance.now(), orbit = null, flying = false;
+  const touched = () => { lastInput = performance.now(); if (orbit) { orbit = null; cam.lookAtTransform(C.Matrix4.IDENTITY); } $('intro').classList.add('hide'); };
+  ['pointerdown', 'wheel', 'touchstart'].forEach(ev => scene.canvas.addEventListener(ev, touched, { passive: true }));
+  let prev = performance.now();
+  scene.preUpdate.addEventListener(() => {
+    const now = performance.now(), dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+    const alt = cam.positionCartographic.height;
+    if (!flying && !orbit && !sel && alt > 2.5e6 && now - lastInput > 3500) cam.rotate(C.Cartesian3.UNIT_Z, -0.045 * dt * Math.min(1, (now - lastInput - 3500) / 2500));
+    if (orbit && !flying) { orbit.t += dt; const o = orbit; cam.lookAt(o.center, new C.HeadingPitchRange(o.heading + Math.sin(o.t * 0.09) * 0.22, o.pitch + Math.sin(o.t * 0.05) * 0.025, o.range * (1 - 0.06 * Math.sin(o.t * 0.07)))); }
+  });
+
+  // HUD
+  let hudT = 0; scene.postRender.addEventListener(() => {
+    if (small || performance.now() - hudT < 120) return; hudT = performance.now();
+    const c = cam.positionCartographic, lat = C.Math.toDegrees(c.latitude), lon = C.Math.toDegrees(c.longitude), a = c.height;
+    $('hlat').textContent = `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}`; $('hlon').textContent = `${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? 'E' : 'W'}`;
+    $('halt').textContent = a > 1e4 ? `${Math.round(a / 1000).toLocaleString()} km` : `${Math.round(a)} m`; $('hhdg').textContent = `${Math.round(C.Math.toDegrees(cam.heading)) % 360}°`;
+  });
+
+  // ---------- select + fly ----------
+  function select(m) {
+    if (!m) return; sel = m; hover(m.id); renderList(); $('intro').classList.add('hide'); $('tip').style.opacity = 0; $('panel').classList.remove('up');
+    $('card').classList.remove('show'); $('world').classList.add('show');
+    if (orbit) { orbit = null; cam.lookAtTransform(C.Matrix4.IDENTITY); }
+    const center = C.Cartesian3.fromDegrees(m.lon, m.lat, m.h + 12), sphere = new C.BoundingSphere(center, 30);
+    const off = new C.HeadingPitchRange(C.Math.toRadians(m.look), C.Math.toRadians(m.pitch), m.range);
+    const far = cam.positionCartographic.height > 3e5; flying = true;
+    refineHeight(m);
+    cam.flyToBoundingSphere(sphere, { offset: off, duration: far ? 6.5 : 3.2, maximumHeight: far ? 2.2e6 : undefined,
+      easingFunction: C.EasingFunction.QUADRATIC_IN_OUT,
+      complete: () => { flying = false; if (sel !== m) return; orbit = { center: C.Cartesian3.fromDegrees(m.lon, m.lat, (m.hz != null ? m.hz : m.h) + 12), heading: off.heading, pitch: off.pitch, range: m.range, t: 0 }; showCard(m); },
+      cancel: () => { flying = false; } });
+    setTimeout(() => { if (sel === m) showCard(m); }, (far ? 6.5 : 3.2) * 1000 - 900);
+    history.replaceState(null, '', '#' + m.id);
+  }
+  async function refineHeight(m) {
+    if (!tiles || !scene.sampleHeightSupported || m.hz != null) return;
+    try { const [p] = await scene.sampleHeightMostDetailed([C.Cartographic.fromDegrees(m.lon, m.lat)], M.map(x => x.ent)); if (p && isFinite(p.height)) { m.hz = p.height; m.ent.position = C.Cartesian3.fromDegrees(m.lon, m.lat, p.height + 40); if (orbit && sel === m) orbit.center = C.Cartesian3.fromDegrees(m.lon, m.lat, p.height + 12); } } catch (e) {}
+  }
+  function showCard(m) {
+    $('cim').innerHTML = m.img ? `<img src="${m.img}" alt="Inside the ${m.name} walkthrough">` : ''; $('cim').style.display = m.img ? '' : 'none';
+    $('ck').textContent = m.status === 'open' ? 'Open now · walk inside' : `Founded ${m.founded} · coming soon`;
+    $('ct').textContent = m.name; $('cw').textContent = `${m.city}, ${m.country}`; $('cb').textContent = m.blurb;
+    $('cs').innerHTML = (m.stats || []).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join(''); $('cs').style.display = m.stats ? '' : 'none';
+    $('ca').innerHTML = m.status === 'open' ? `<a class="btn go" href="${m.href}">Enter the ${m.name.replace(/^(Musée d[u’e]\s?|The )/, '')}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`
+      : `<span class="btn dis">Walkthrough coming soon</span>`;
+    $('card').classList.add('show');
+  }
+  function toWorld() {
+    sel = null; hover(null); renderList(); $('card').classList.remove('show'); $('world').classList.remove('show');
+    if (orbit) { orbit = null; cam.lookAtTransform(C.Matrix4.IDENTITY); }
+    const c = cam.positionCartographic; flying = true;
+    cam.flyTo({ destination: home(C.Math.toDegrees(c.longitude), Math.max(-30, Math.min(45, C.Math.toDegrees(c.latitude))), small ? 3.2e7 : 2.2e7), orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }, duration: 4.5,
+      complete: () => { flying = false; lastInput = performance.now() - 2000; }, cancel: () => { flying = false; } });
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  $('world').onclick = toWorld; $('cardx').onclick = toWorld;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && sel) toWorld(); });
+
+  // deep link (#rijks) flies straight in after the intro
+  const deep = M.find(m => '#' + m.id === location.hash);
+  if (deep) setTimeout(() => select(deep), 2200);
+  window.MC = { viewer, select, toWorld };
+})();
+</script>
+</body>
+</html>
