@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Museums.cool: walk the world's great museums</title>
+<meta name="description" content="Walk through the world's great museums in your browser. Real masterpieces at their true size, step inside the paintings, and hear their stories.">
+<meta property="og:title" content="Museums.cool">
+<meta property="og:description" content="Walk the world's great museums. Real masterpieces at their true size, and you can step inside them.">
+<meta property="og:image" content="https://museums.cool/img/og.jpg">
+<meta property="og:url" content="https://museums.cool/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#120f0c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#120f0c;--ink:#efe7d6;--muted:#b3a68f;--gilt:#cfa95e;--line:rgba(207,169,94,.28);
+    --display:"Cormorant Garamond",Georgia,"Times New Roman",serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
+  *{box-sizing:border-box} html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body)}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+  header.wrap{padding-top:clamp(28px,6vw,64px);padding-bottom:clamp(22px,4vw,40px);border-bottom:1px solid var(--line)}
+  .mark{font:600 15px/1 var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--gilt);margin:0 0 18px}
+  h1{font:500 clamp(44px,8vw,92px)/.95 var(--display);margin:0;letter-spacing:-.01em}
+  h1 i{color:var(--gilt);font-style:italic}
+  .lede{max-width:620px;font-size:clamp(16px,1.9vw,19px);line-height:1.55;color:var(--muted);margin:22px 0 0}
+  main.wrap{padding-top:clamp(28px,5vw,56px);padding-bottom:clamp(36px,6vw,64px)}
+  .feature{display:grid;grid-template-columns:1.35fr 1fr;border:1px solid var(--line);background:#1a1511;text-decoration:none;transition:border-color .25s}
+  .feature+.feature{margin-top:28px} .feature:hover{border-color:var(--gilt)} .feature:hover .pic img{transform:scale(1.025)}
+  .pic{overflow:hidden;aspect-ratio:16/10;background:#000} .pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s ease}
+  .info{padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;justify-content:center}
+  .k{color:var(--gilt);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin:0}
+  h2{font:600 clamp(34px,4.4vw,52px)/1 var(--display);margin:10px 0 6px}
+  .place{color:var(--muted);margin:0 0 18px;font-size:15px}
+  ul{list-style:none;padding:0;margin:0 0 26px} li{padding:9px 0;border-top:1px solid rgba(239,231,214,.1);font-size:15px;line-height:1.45}
+  li b{color:var(--gilt);font-weight:600;margin-right:6px}
+  .cta{align-self:flex-start;background:var(--gilt);color:#1a1408;font-weight:600;padding:14px 22px;font-size:16px}
+  .soon{margin-top:clamp(28px,5vw,48px);display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;color:var(--muted)}
+  .soon h3{font:500 italic 28px/1 var(--display);color:var(--ink);margin:0}
+  footer.wrap{border-top:1px solid var(--line);padding-top:26px;padding-bottom:calc(34px + env(safe-area-inset-bottom));color:var(--muted);font-size:13px;line-height:1.6}
+  @media (min-width:821px){ .pic{aspect-ratio:auto;min-height:100%} }
+  @media (max-width:820px){ .feature{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <p class="mark">Museums.cool</p>
+  <h1>Walk the world&rsquo;s<br><i>great museums.</i></h1>
+  <p class="lede">Real masterpieces, hung at their true size in rooms you can wander. Lean in to see the paint, step inside a canvas, and hear the story of every work as you go.</p>
+</header>
+
+<main class="wrap">
+  <a class="feature" href="../louvre/">
+    <div class="pic"><img src="../img/louvre.jpg" alt="The Winged Victory of Samothrace at the top of the Daru staircase, in the 3D walkthrough" width="1600" height="900"></div>
+    <div class="info">
+      <p class="k">Now open</p>
+      <h2>Musée du Louvre</h2>
+      <p class="place">Paris</p>
+      <ul>
+        <li><b>46</b>masterpieces, from the Mona Lisa to the Raft of the Medusa</li>
+        <li><b>2</b>sculptures: the Winged Victory and the Venus de Milo</li>
+        <li><b>1787</b>travel back to the crowded Salon in the Salon Carré</li>
+        <li><b>49</b>narrated stops, and facts on every painting</li>
+      </ul>
+      <span class="cta">Enter the Louvre</span>
+    </div>
+  </a>
+
+  <a class="feature" href="../orsay/">
+    <div class="pic"><img src="../img/orsay.jpg" alt="The great vaulted hall of the Musée d'Orsay with its gilded station clock, in the 3D walkthrough" width="1600" height="900"></div>
+    <div class="info">
+      <p class="k">Now open</p>
+      <h2>Musée d&rsquo;Orsay</h2>
+      <p class="place">Paris</p>
+      <ul>
+        <li><b>34</b>paintings, from Manet&rsquo;s Olympia to Van Gogh&rsquo;s Starry Night Over the Rhône</li>
+        <li><b>1900</b>the railway station: its glass vault and gilded clock</li>
+        <li><b>1</b>clock window looking out over Paris</li>
+        <li><b>36</b>narrated stops, and facts on every painting</li>
+      </ul>
+      <span class="cta">Enter the Orsay</span>
+    </div>
+  </a>
+
+  <a class="feature" href="../rijks/">
+    <div class="pic"><img src="../img/rijks.jpg" alt="The Gallery of Honour of the Rijksmuseum, with Rembrandt's Night Watch at the far end, in the 3D walkthrough" width="1600" height="900"></div>
+    <div class="info">
+      <p class="k">New</p>
+      <h2>Rijksmuseum</h2>
+      <p class="place">Amsterdam</p>
+      <ul>
+        <li><b>29</b>Dutch Golden Age paintings, from Rembrandt&rsquo;s Night Watch to Vermeer&rsquo;s Milkmaid</li>
+        <li><b>1</b>Gallery of Honour under a painted, skylit vault</li>
+        <li><b>4</b>Vermeers together in one quiet room</li>
+        <li><b>30</b>narrated stops, and facts on every painting</li>
+      </ul>
+      <span class="cta">Enter the Rijksmuseum</span>
+    </div>
+  </a>
+
+  <div class="soon"><h3>More museums are on the way.</h3><span>Each one built room by room, with its real collection.</span></div>
+</main>
+
+<footer class="wrap">
+  Paintings: public-domain scans via Wikimedia Commons. Winged Victory: 3D scan by p_moraiti, CC BY 4.0. Venus de Milo: 3D scan by Scan the World, CC BY-SA 4.0. Surface textures: Poly Haven, CC0. Visitors: <a href="../people/LICENSE.txt">Microsoft Rocketbox avatars</a>, MIT. Narration, music and sound made with ElevenLabs.<br>
+  An independent project, not affiliated with any of the museums shown.
+</footer>
+</body>
+</html>
