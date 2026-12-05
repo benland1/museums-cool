@@ -993,12 +993,12 @@
   let drag = null;
   canvas.addEventListener('pointerdown', e => { if (G.film) return; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; });
   canvas.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
-    if (drag.moved && inner) { inner.tyaw -= dx * 0.0022; inner.tpitch = Math.max(inner.p0 - 0.15, Math.min(inner.p0 + 0.15, inner.tpitch - dy * 0.0022)); inner.idle = 0; return; }
+    if (drag.moved && inner) { inner.tyaw += dx * 0.0022; inner.tpitch = Math.max(inner.p0 - 0.15, Math.min(inner.p0 + 0.15, inner.tpitch - dy * 0.0022)); inner.idle = 0; return; }
     if (drag.moved && insp) { const s = insp.w.view.dist * 0.004; insp.ta -= dx * s; insp.tb += dy * 0.004; insp.idle = 0; return; }
-    if (drag.moved && !glide) { tyaw -= dx * 0.0034; tpitch = Math.max(-0.9, Math.min(1.1, tpitch - dy * 0.0034)); } });   // drag up to look up
-  canvas.addEventListener('wheel', e => { if (G.film || entering) return; e.preventDefault(); const k = (e.deltaMode ? 16 : 1) * e.deltaY;   // scroll up to look up, down to look down
-    if (inner) { inner.tpitch = Math.max(inner.p0 - 0.15, Math.min(inner.p0 + 0.15, inner.tpitch - k * 0.0012)); inner.idle = 0; return; }
-    if (insp) return; tpitch = Math.max(-0.9, Math.min(1.1, tpitch - k * 0.0018)); }, { passive: false });
+    if (drag.moved && !glide) { tyaw += dx * 0.0034; tpitch = Math.max(-0.9, Math.min(1.1, tpitch - dy * 0.0034)); } });   // drag up to look up
+  canvas.addEventListener('wheel', e => { if (G.film || entering) return; e.preventDefault(); const k = (e.deltaMode ? 16 : 1) * e.deltaY, kx = (e.deltaMode ? 16 : 1) * e.deltaX;   // scroll up to look up, down to look down
+    if (inner) { inner.tyaw += kx * 0.0012; inner.tpitch = Math.max(inner.p0 - 0.15, Math.min(inner.p0 + 0.15, inner.tpitch - k * 0.0012)); inner.idle = 0; return; }
+    if (insp || glide) return; tyaw += kx * 0.0018; tpitch = Math.max(-0.9, Math.min(1.1, tpitch - k * 0.0018)); }, { passive: false });
   canvas.addEventListener('pointercancel', () => { drag = null; });
   canvas.addEventListener('pointerup', e => { const d = drag; drag = null; if (!d || d.moved || glide || G.film || insp || inner || entering) return; const r = canvas.getBoundingClientRect(), hit = pick(e.clientX - r.left, e.clientY - r.top); if (!hit) return;
     if (hit.work) G.visit(hit.work, nearWork() === hit.work); else if (canWalk(hit.floor[0], hit.floor[1]) && Math.hypot(hit.floor[0] - cam.x, hit.floor[1] - cam.z) < 40) glideTo(hit.floor[0], hit.floor[1]); });
