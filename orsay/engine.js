@@ -163,6 +163,19 @@
     for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const cx = i * 64 + (j % 2) * 32, cy = j * 64 + 32, g = x.createRadialGradient(cx, cy, 2, cx, cy, 40); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(0.25, 'rgba(0,0,0,.05)'); g.addColorStop(0.7, 'rgba(255,220,200,.08)'); g.addColorStop(1, 'rgba(0,0,0,.2)'); x.fillStyle = g; x.fillRect(cx - 40, cy - 40, 80, 80);
       x.fillStyle = '#1a0f0c'; x.beginPath(); x.arc(cx, cy, 3.2, 0, 7); x.fill(); }
     speckle(c, 10); return c; }
+  function texCeilField() { const c = cv(128, 128), x = c.getContext('2d'); x.fillStyle = '#e3dac6'; x.fillRect(0, 0, 128, 128); speckle(c, 6); return c; }
+  function texCofPanel() { const c = cv(256, 256), x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 10, 128, 128, 190); g.addColorStop(0, '#ece4d1'); g.addColorStop(1, '#d6ccb5'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    x.strokeStyle = 'rgba(170,135,70,.75)'; x.lineWidth = 3; x.strokeRect(22, 22, 212, 212);
+    // a gilt rosette: two rings of petals around a boss
+    x.save(); x.translate(128, 128);
+    for (const [n, r0, r1, w, col] of [[16, 30, 62, 9, '#b58a3e'], [12, 16, 40, 8, '#d9b467']]) for (let i = 0; i < n; i++) { x.save(); x.rotate(i / n * Math.PI * 2);
+      const pg = x.createLinearGradient(0, r0, 0, r1); pg.addColorStop(0, '#f1d690'); pg.addColorStop(1, col); x.fillStyle = pg;
+      x.beginPath(); x.moveTo(0, r0); x.quadraticCurveTo(w, (r0 + r1) / 2, 0, r1); x.quadraticCurveTo(-w, (r0 + r1) / 2, 0, r0); x.fill(); x.restore(); }
+    const bg = x.createRadialGradient(-4, -4, 1, 0, 0, 15); bg.addColorStop(0, '#fff0bf'); bg.addColorStop(1, '#a37a32'); x.fillStyle = bg; x.beginPath(); x.arc(0, 0, 14, 0, 7); x.fill(); x.restore(); speckle(c, 6); return c; }
+  function texShaft() { const c = cv(64, 256), x = c.getContext('2d'), d = x.createImageData(64, 256);
+    for (let j = 0; j < 256; j++) for (let i = 0; i < 64; i++) { const u = i / 63, v = j / 255, edge = Math.pow(Math.sin(Math.PI * u), 0.8), fall = Math.pow(1 - v, 1.6) * (0.75 + 0.25 * Math.sin(u * 9.0 + v * 3.0)), k = (j * 64 + i) * 4;
+      d.data[k] = 255; d.data[k + 1] = 246; d.data[k + 2] = 226; d.data[k + 3] = Math.round(255 * edge * fall); }
+    x.putImageData(d, 0, 0); return c; }
   function texGold() { const c = cv(128, 128), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128);
     ['#7a5a22', '#d9bd6f', '#a8873c', '#f0dc98', '#8f6f2c', '#c9a85a', '#6f5120'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col)); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(70,45,10,.35)'; x.beginPath(); x.arc(i * 8 + 4, 40, 2.4, 0, 7); x.arc(i * 8 + 4, 92, 2, 0, 7); x.fill(); x.fillStyle = 'rgba(255,240,190,.4)'; x.beginPath(); x.arc(i * 8 + 3.2, 39, 1, 0, 7); x.fill(); }
@@ -329,6 +342,40 @@
     P.push([0.3, 0.15], [0.31, 0.15], [0.31, 0.0]); P.f = f; P.b = b; return P; })();
   const CORNICE = (() => { const P = [[0, 0], [0.02, 0.012], [0.02, 0.05]]; arcPts(P, 0.02, 0.07, 0.02, 0.02, -90, 90, 4); const g0 = P.length - 1; P.push([0.04, 0.1]);
     arcPts(P, 0.04, 0.24, 0.14, 0.14, 270, 360, 6); P.push([0.2, 0.25], [0.2, 0.32], [0.18, 0.34], [0, 0.35]); const R = P.reverse(); R.g = R.length - 1 - g0; return R; })();
+  // ---- ceilings ----
+  const COF = (() => { const P = [[0, 0], [0, 0.045], [0.016, 0.05]]; const b0 = P.length - 1; arcPts(P, 0.032, 0.05, 0.016, 0.022, 180, 0, 5); const b1 = P.length - 1;
+    P.push([0.056, 0.07]); arcPts(P, 0.056, 0.27, 0.15, 0.2, 270, 360, 6); P.push([0.23, 0.27]); P.b = [b0, b1]; return P; })();
+  function richCeiling(r, skies) { const { x0, x1, z0, z1, h } = r, C = COVE, X = [1, 0, 0], Z = [0, 0, 1], D = [0, -1, 0];
+    // the cove as a true quarter-round, framed by a gilt bead where it meets the ceiling
+    const cove = []; arcPts(cove, 0, C, C, C, 270, 360, 12);
+    sweepRect([0, h, 0], X, Z, D, x0 + C, x1 - C, z0 + C, z1 - C, cove, () => ({ m: 'cove', rep: 3, bi: [0, cove.length - 1] }));
+    const bead = [[-0.05, 0], [-0.05, 0.025]]; arcPts(bead, 0, 0.025, 0.05, 0.04, 180, 0, 7); bead.push([0.05, 0]);
+    sweepRect([0, h - 0.004, 0], X, Z, D, x0 + C, x1 - C, z0 + C, z1 - C, bead, () => ({ m: 'gilt', rep: 0.4 }));
+    // the flat field and its sunk coffers (left out around the laylights)
+    const fx0 = x0 + C + 0.06, fx1 = x1 - C - 0.06, fz0 = z0 + C + 0.06, fz1 = z1 - C - 0.06;
+    // the field, cut around the laylight openings
+    const xs = [...new Set([fx0, fx1, ...skies.flatMap(q => [q[0], q[1]])])].filter(v => v >= fx0 && v <= fx1).sort((p, q) => p - q), zs = [...new Set([fz0, fz1, ...skies.flatMap(q => [q[2], q[3]])])].filter(v => v >= fz0 && v <= fz1).sort((p, q) => p - q);
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) { const a0 = xs[i], a1 = xs[i + 1], b0 = zs[j], b1 = zs[j + 1], mx = (a0 + a1) / 2, mz = (b0 + b1) / 2;
+      if (a1 - a0 < 1e-3 || b1 - b0 < 1e-3 || skies.some(q => mx > q[0] && mx < q[1] && mz > q[2] && mz < q[3])) continue;
+      quad('ceilField', [a0, h, b0], [a1, h, b0], [a1, h, b1], [a0, h, b1], D, [a0 / 3, b0 / 3, a1 / 3, b0 / 3, a1 / 3, b1 / 3, a0 / 3, b1 / 3]); }
+    const nx = Math.max(1, Math.round((fx1 - fx0) / 2.6)), nz = Math.max(1, Math.round((fz1 - fz0) / 2.6)), cx = (fx1 - fx0) / nx, cz = (fz1 - fz0) / nz, bw = 0.23;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a0 = fx0 + i * cx, a1 = a0 + cx, b0 = fz0 + j * cz, b1 = b0 + cz;
+      if (skies.some(s => a1 > s[0] - 0.45 && a0 < s[1] + 0.45 && b1 > s[2] - 0.45 && b0 < s[3] + 0.45)) continue;
+      sweepRect([0, h, 0], X, Z, D, a0 + bw, a1 - bw, b0 + bw, b1 - bw, COF, k => ({ m: k >= COF.b[0] && k < COF.b[1] ? 'gilt' : 'ceilField', rep: k >= COF.b[0] && k < COF.b[1] ? 0.3 : 3 }));
+      quad('cofPanel', [a0 + bw, h - 0.002, b0 + bw], [a1 - bw, h - 0.002, b0 + bw], [a1 - bw, h - 0.002, b1 - bw], [a0 + bw, h - 0.002, b1 - bw], D, [0, 0, 1, 0, 1, 1, 0, 1]); } }
+  // a laylight: frosted glass set up in a deep well, bronze glazing bars, a gilt rim, and a shaft of daylight below
+  function laylight(xa, xb, za, zb, h) { const L = 0.75, gy = h + L, X = [1, 0, 0], Z = [0, 0, 1], D = [0, -1, 0];
+    quad('sky', [xa, gy, za], [xb, gy, za], [xb, gy, zb], [xa, gy, zb], D, [xa / 2.5, za / 2.5, xb / 2.5, za / 2.5, xb / 2.5, zb / 2.5, xa / 2.5, zb / 2.5]);
+    const well = [[0, 0], [0, L - 0.16], [0.03, L - 0.15]]; const g0 = well.length - 1; arcPts(well, 0.05, L - 0.15, 0.02, 0.03, 180, 0, 4); const g1 = well.length - 1;
+    well.push([0.08, L - 0.11]); arcPts(well, 0.08, L, 0.22, 0.11, 270, 360, 5); well.push([0.36, L]);
+    sweepRect([0, gy, 0], X, Z, D, xa, xb, za, zb, well, k => ({ m: k >= g0 && k < g1 ? 'gilt' : 'ceilField', rep: k >= g0 && k < g1 ? 0.3 : 2 }));
+    const bar = 0.025, yb = gy - 0.09;
+    for (let x = xa + 1.2; x < xb - 0.3; x += 1.2) box('iron', x - bar, yb, za, x + bar, gy - 0.004, zb, 1);
+    for (let z = za + 1.2; z < zb - 0.3; z += 1.2) box('iron', xa, yb, z - bar, xb, gy - 0.004, z + bar, 1);
+    // daylight falling at a slight angle, fading toward the floor
+    const sx = h * 0.16, sz = h * 0.07, top = gy - 0.1, bot = 0.4, T = [[xa, za], [xb, za], [xb, zb], [xa, zb]];
+    for (let i = 0; i < 4; i++) { const p = T[i], q = T[(i + 1) % 4], n = [0, 0, 1];
+      quad('shaft', [p[0], top, p[1]], [q[0], top, q[1]], [q[0] + sx, bot, q[1] + sz], [p[0] + sx, bot, p[1] + sz], n, [0, 0, 1, 0, 1, 1, 0, 1]); } }
   function box(m, x0, y0, z0, x1, y1, z1, s) { s = s || 1; const q = (a, b, c, d, n, ua, va, ub, vb) => quad(m, a, b, c, d, n, [ua * s, va * s, ub * s, va * s, ub * s, vb * s, ua * s, vb * s]);
     q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], x0, y0, x1, y1); q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], x1, y0, x0, y1);
     q([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], z1, y0, z0, y1); q([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], z0, y0, z1, y1);
@@ -349,6 +396,7 @@
     mat('marble', texFlat('#3a2a28', 12, '230,210,200'), { spec: 0.3 }); mat('porphyry', texFlat('#6e3b34', 22, '240,220,210', 14), { spec: 0.55 }); mat('stone', texFlat('#c9bfa9', 10, '120,105,90'), { ao: 1 });
     mat('gilt', texGilt(), { spec: 1.1, met: 1 }); mat('giltDeep', texGiltDeep(), { spec: 0.9, met: 1 }); mat('giltOrn', texGiltOrn(), { spec: 1.0, met: 1 }); mat('ebony', texEbony(), { spec: 0.9, met: 0.25 });
     mat('brass', texGilt(), { spec: 1.3, met: 1 }); mat('velvet', texVelvet(), { spec: 0.08 }); mat('tufted', texTufted(), { spec: 0.35 }); mat('turned', texFlat('#3b2616', 12), { spec: 0.5 });
+    mat('ceilField', texCeilField(), { spec: 0.05 }); mat('cofPanel', texCofPanel(), { spec: 0.1 }); mat('iron', texFlat('#4a3a26', 6), { spec: 0.7, met: 0.5 }); mat('shaft', texShaft(), { kind: 'add', op: 0.13, clamp: true });
     mat('gold', texGold(), { spec: 0.9, em: 0.14 }); mat('coffer', texCoffer(), {}); mat('cove', texCove(), {}); mat('painted', texPainted(), { em: 0.35 }); mat('sky', texSky(), { em: 1, emk: 1.9 });
     mat('leather', texFlat('#2a1b17', 10), { spec: 0.3 }); mat('wood', texFlat('#3b2616', 12), { spec: 0.3 }); mat('rope', texFlat('#5c1a20', 14), {});
     mat('shadow', texSoft('#000', 22), { kind: 'blend', op: 0.5, clamp: true }); mat('pool', texSoft('#fff3d6', 26), { kind: 'add', op: 0.09, clamp: true });
@@ -360,25 +408,24 @@
     mat('vault', texVault(), { em: 0.3 }); mat('iron', texFlat('#4a5a52', 10), { spec: 0.2 }); mat('clockGold', texClockGold(), { em: 0.5, clamp: true }); mat('clockWin', texClockWin(), { em: 0.9, emk: 1.0, clamp: true }); mat('wallStone', texFlat('#d8cfba', 8), { ao: 1 });
     mat('wallPale', texFlat('#cfc7b8', 8), { ao: 1 }); mat('floorStone', texFlat('#c4b9a6', 12, '235,228,215', 14), { kind: 'floor', spec: 0.45 });
 
-    ROOMS.forEach(r => { cur = r.id; const { x0, x1, z0, z1, h } = r; lightsBy[r.id] = []; if (r.custom) return;
+    ROOMS.forEach(r => { cur = r.id; const { x0, x1, z0, z1, h } = r; lightsBy[r.id] = []; if (r.custom) return; let skies = [];
       quad(r.floor || 'floor', [x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], [0, 1, 0], [x0 / 1.6, z1 / 1.6, x1 / 1.6, z1 / 1.6, x1 / 1.6, z0 / 1.6, x0 / 1.6, z0 / 1.6]);
       if (r.nef) nefTop(r); else {
       if (r.id === 'denon') quad('painted', [x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1], [0, -1, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
-      else quad('coffer', [x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1], [0, -1, 0], [x0 / 3, z0 / 3, x1 / 3, z0 / 3, x1 / 3, z1 / 3, x0 / 3, z1 / 3]);
+      else r.rich = true;
       // coves
-      const cv4 = (a, b, c, d, n, len) => quad('cove', a, b, c, d, n, [0, 1, len / 3, 1, len / 3, 0, 0, 0]), yc = h - COVE;
-      cv4([x0, yc, z0], [x1, yc, z0], [x1, h, z0 + COVE], [x0, h, z0 + COVE], [0, -0.7, 0.7], x1 - x0); cv4([x0, yc, z1], [x1, yc, z1], [x1, h, z1 - COVE], [x0, h, z1 - COVE], [0, -0.7, -0.7], x1 - x0);
-      cv4([x0, yc, z0], [x0, yc, z1], [x0 + COVE, h, z1], [x0 + COVE, h, z0], [0.7, -0.7, 0], z1 - z0); cv4([x1, yc, z0], [x1, yc, z1], [x1 - COVE, h, z1], [x1 - COVE, h, z0], [-0.7, -0.7, 0], z1 - z0);
+      skies = [];
       // skylights and the pools of light under them
       if (r.noSky) { const lx = x1 - x0; [0.2, 0.5, 0.8].forEach(f => lightsBy[r.id].push({ p: [x0 + lx * f, h - 1.5, (z0 + z1) / 2], rad: 18, c: [0.27, 0.26, 0.24], fill: 1 })); }
       else if (r.id !== 'denon') { const lx = x1 - x0, lz = z1 - z0, alongX = lx >= lz, L = alongX ? lx : lz, Wd = alongX ? lz : lx, n = Math.max(1, Math.round(L / 15));
         for (let i = 0; i < n; i++) { const c0 = (alongX ? x0 : z0) + L * (i + 0.16) / n, c1 = (alongX ? x0 : z0) + L * (i + 0.84) / n, s0 = (alongX ? z0 : x0) + Wd * 0.27, s1 = (alongX ? z0 : x0) + Wd * 0.73;
           const P = (c, s, y) => alongX ? [c, y, s] : [s, y, c], uu = (c1 - c0) / 2.5, vv = (s1 - s0) / 2.5;
-          quad('sky', P(c0, s0, h - 0.03), P(c1, s0, h - 0.03), P(c1, s1, h - 0.03), P(c0, s1, h - 0.03), [0, -1, 0], [0, 0, uu, 0, uu, vv, 0, vv]);
+          { const xa = alongX ? c0 : s0, xb = alongX ? c1 : s1, za = alongX ? s0 : c0, zb = alongX ? s1 : c1; skies.push([xa, xb, za, zb]); laylight(xa, xb, za, zb, h); }
           const e = 1.2; quad('pool', P(c0 - e, s0 - e, 0.012), P(c1 + e, s0 - e, 0.012), P(c1 + e, s1 + e, 0.012), P(c0 - e, s1 + e, 0.012), [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1]);
         }
         [1 / 6, 1 / 2, 5 / 6].forEach(f => lightsBy[r.id].push({ p: alongX ? [x0 + lx * f, h - 2, (z0 + z1) / 2] : [(x0 + x1) / 2, h - 2, z0 + lz * f], rad: Math.max(22, L / 3), c: [0.3, 0.29, 0.27], fill: 1 })); }
       else lightsBy[r.id].push({ p: [0, 9, 0], rad: 24, c: [0.5, 0.45, 0.38], fill: 1 }); }
+      if (!r.nef) { if (r.rich) richCeiling(r, skies); else { const C = COVE, cove = []; arcPts(cove, 0, C, C, C, 270, 360, 12); sweepRect([0, h, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], x0 + C, x1 - C, z0 + C, z1 - C, cove, () => ({ m: 'cove', rep: 3, bi: [0, cove.length - 1] })); } }
       ['N', 'S', 'W', 'E'].forEach(side => wallFace(r, side));
       walk.push({ x0: x0 + 0.5, x1: x1 - 0.5, z0: z0 + 0.5, z1: z1 - 0.5 });
       r.doors.forEach(d => { if (side2axis(d.side) === 'x') { const zc = d.side === 'N' ? z0 : z1; walk.push({ x0: d.a + 0.35, x1: d.b - 0.35, z0: zc - 0.9, z1: zc + 0.9 }); }
