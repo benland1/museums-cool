@@ -92,6 +92,7 @@
   .btn.go{background:var(--gilt);color:#1a1408} .btn.go:hover{background:var(--gilt2)}
   .btn.ghost{background:none;color:var(--ink);border-color:rgba(241,234,217,.25)} .btn.ghost:hover{border-color:var(--gilt)}
   .btn.dis{background:none;border-color:rgba(241,234,217,.18);color:#9c937f;cursor:default}
+  #card .mb{display:none}
   #card .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border:1px solid rgba(241,234,217,.2);background:rgba(0,0,0,.4);cursor:pointer;display:flex;align-items:center;justify-content:center}
   /* HUD */
   #hud{position:fixed;z-index:8;left:calc(var(--panel) + 34px);bottom:14px;font:400 10.5px/1.5 var(--mono);letter-spacing:.08em;color:rgba(241,234,217,.62);text-transform:uppercase;display:flex;gap:18px;pointer-events:none;text-shadow:0 1px 6px #000}
@@ -112,8 +113,14 @@
     .ph{padding:22px 18px 12px} .ph h2{display:none}
     #intro{left:22px;right:22px;bottom:auto;top:max(28px,env(safe-area-inset-top))}
     #intro h1{font-size:46px} #intro p{font-size:15px} #intro .hint{display:none}
-    #card{left:8px;right:8px;width:auto;bottom:8px;max-height:70vh;overflow:auto;z-index:14}
-    #card .im{aspect-ratio:16/7}
+    #card{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-height:64vh;overflow:auto;z-index:14}
+    #card .im{display:none;aspect-ratio:16/7} #card.more .im{display:block}
+    #card .bd{padding:14px 16px 16px} #card .k{font-size:10px}
+    #card h3{font-size:28px;margin:7px 48px 2px 0} #card .where{margin:0 0 12px;font-size:13px}
+    #card p.bl,#card ul{display:none} #card.more p.bl,#card.more ul{display:block}
+    #card .btn{padding:12px 16px;font-size:15px} #card .mb{display:inline-flex}
+    body.at #panel{transform:translateY(115%)}
+    #world{top:calc(12px + env(safe-area-inset-top));right:12px;padding:10px 14px;font-size:14px}
     #hud{display:none}
     .cesium-viewer-bottom{bottom:136px!important}
   }
@@ -296,12 +303,13 @@
     $('card').classList.remove('show'); $('world').classList.add('show');
     if (orbit) { orbit = null; cam.lookAtTransform(C.Matrix4.IDENTITY); }
     const center = C.Cartesian3.fromDegrees(m.lon, m.lat, m.h + 12), sphere = new C.BoundingSphere(center, 30);
-    const off = new C.HeadingPitchRange(C.Math.toRadians(m.look), C.Math.toRadians(m.pitch), m.range);
+    const rng = m.range * (small ? 1.35 : 1); document.body.classList.add('at');
+    const off = new C.HeadingPitchRange(C.Math.toRadians(m.look), C.Math.toRadians(m.pitch), rng);
     const far = cam.positionCartographic.height > 3e5; flying = true;
     refineHeight(m);
     cam.flyToBoundingSphere(sphere, { offset: off, duration: far ? 6.5 : 3.2, maximumHeight: far ? 2.2e6 : undefined,
       easingFunction: C.EasingFunction.QUADRATIC_IN_OUT,
-      complete: () => { flying = false; if (sel !== m) return; orbit = { center: C.Cartesian3.fromDegrees(m.lon, m.lat, (m.hz != null ? m.hz : m.h) + 12), heading: off.heading, pitch: off.pitch, range: m.range, t: 0 }; showCard(m); },
+      complete: () => { flying = false; if (sel !== m) return; orbit = { center: C.Cartesian3.fromDegrees(m.lon, m.lat, (m.hz != null ? m.hz : m.h) + 12), heading: off.heading, pitch: off.pitch, range: rng, t: 0 }; showCard(m); },
       cancel: () => { flying = false; } });
     setTimeout(() => { if (sel === m) showCard(m); }, (far ? 6.5 : 3.2) * 1000 - 900);
     history.replaceState(null, '', '#' + m.id);
@@ -315,12 +323,14 @@
     $('ck').textContent = m.status === 'open' ? 'Open now · walk inside' : `Founded ${m.founded} · coming soon`;
     $('ct').textContent = m.name; $('cw').textContent = `${m.city}, ${m.country}`; $('cb').textContent = m.blurb;
     $('cs').innerHTML = (m.stats || []).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join(''); $('cs').style.display = m.stats ? '' : 'none';
-    $('ca').innerHTML = m.status === 'open' ? `<a class="btn go" href="${m.href}">Enter the ${m.name.replace(/^(Musée d[u’e]\s?|The )/, '')}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`
-      : `<span class="btn dis">Walkthrough coming soon</span>`;
+    $('card').classList.remove('more');
+    $('ca').innerHTML = (m.status === 'open' ? `<a class="btn go" href="${m.href}">Enter the ${m.name.replace(/^(Musée d[u’e]\s?|The )/, '')}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`
+      : `<span class="btn dis">Walkthrough coming soon</span>`) + `<button class="btn ghost mb" id="cmore">More</button>`;
+    $('cmore').onclick = () => { const on = $('card').classList.toggle('more'); $('cmore').textContent = on ? 'Less' : 'More'; };
     $('card').classList.add('show');
   }
   function toWorld() {
-    sel = null; hover(null); renderList(); $('card').classList.remove('show'); $('world').classList.remove('show');
+    sel = null; hover(null); renderList(); $('card').classList.remove('show'); document.body.classList.remove('at'); $('world').classList.remove('show');
     if (orbit) { orbit = null; cam.lookAtTransform(C.Matrix4.IDENTITY); }
     const c = cam.positionCartographic; flying = true;
     cam.flyTo({ destination: home(C.Math.toDegrees(c.longitude), Math.max(-30, Math.min(45, C.Math.toDegrees(c.latitude))), small ? 3.2e7 : 2.2e7), orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }, duration: 4.5,
