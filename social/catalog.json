@@ -1,5 +1,6 @@
 {
  "_about": "Every clip the daily job can make: each is a screen recording of museums.cool's own film (social/scenes.py). 'order' is the posting rotation; a clip is used once per pass. The first pass uses hook A, a second pass hook B.",
+ "start": "2026-12-09",
  "site": "museums.cool",
  "base_tags": [
   "#art",

@@ -87,7 +87,9 @@ def main():
     q = load_queue(a.work)
     today = datetime.datetime.now(TZ).date()
     have = {i["date"] for i in q["items"]}
-    missing = [d for d in ((today + datetime.timedelta(days=k)).isoformat() for k in range(a.days)) if d not in have]
+    start = cat.get("start", "")                     # no clips before the first posting day
+    missing = [d for d in ((today + datetime.timedelta(days=k)).isoformat() for k in range(a.days))
+               if d not in have and d >= start]
     print(f"today {today} · ready {sorted(d for d in have if d >= today.isoformat())} · to render {missing}", flush=True)
     site = serve()
     made, errors = [], []
