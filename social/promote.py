@@ -22,8 +22,12 @@ def sh(*a, check=True):
 def main(pairs):
     cat = json.load(open(os.path.join(HERE, "catalog.json")))
     work = "promote-work"; os.makedirs(work, exist_ok=True)
-    sh("gh", "release", "download", "social", "-R", REPO, "-p", "queue.json", "-D", work, "--clobber")
-    q = json.load(open(os.path.join(work, "queue.json")))
+    if sh("gh", "release", "view", "social", "-R", REPO, check=False).returncode != 0:
+        sh("gh", "release", "create", "social", "-R", REPO, "--title", "Social clips", "--latest=false",
+           "--notes", "Daily vertical clips for the social accounts, and queue.json, the list the posting workflow reads.")
+    r = sh("gh", "release", "download", "social", "-R", REPO, "-p", "queue.json", "-D", work, "--clobber", check=False)
+    qp = os.path.join(work, "queue.json")
+    q = json.load(open(qp)) if r.returncode == 0 and os.path.exists(qp) else {"version": 1, "items": [], "failures": []}
     for pair in pairs:
         date, cid = pair.split("=")
         c = cat["clips"][cid]
