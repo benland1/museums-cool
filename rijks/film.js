@@ -92,7 +92,11 @@
   function watchShot() { const w = WORKS.find(q => q.id === 'night-watch'); if (!w) return null;
     return { kind: 'statue', dur: 14, a: { x: 22, z: -0.6, eye: 1.65, fov: 0.95 }, b: { x: 38.5, z: 0.3, eye: 1.7, fov: 0.78 }, target: [w.x, w.cy, w.z], kicker: 'The Night Watch Gallery', title: 'The Night Watch', sub: 'Rembrandt, 1642. Almost four and a half metres wide.' }; }
   function innerShot(id) { const w = WORKS.find(q => q.id === id); if (!G.canEnter(w)) return null; return { kind: 'inner', dur: 15, w, kicker: 'Inside the painting', title: w.title, sub: 'The canvas rebuilt in depth from the picture itself' }; }
-  function plan() { return [galleryShot(), workShot('merry-drinker', 1), workShot('meagre-company', -1), workShot('jewish-bride', 1), workShot('syndics', -1),
+  /* Film.playOnly(['room:etats', 'work:mona-lisa:-1', 'inner:raft-of-the-medusa', 'special:victory']) plays just those shots (used to record short clips). */
+  let only = null; const SPECIAL = { gallery: galleryShot, watch: watchShot };
+  function pick(k) { const [kind, id, x] = String(k).split(':'); if (kind === 'room') return roomShot(id, x === 'flip'); if (kind === 'work') return workShot(id, +x || 1);
+    if (kind === 'inner') return innerShot(id); if (kind === 'special' && SPECIAL[id]) return SPECIAL[id](); return null; }
+  function plan() { if (only) { const o = only; only = null; return o.map(pick).filter(Boolean); } return [galleryShot(), workShot('merry-drinker', 1), workShot('meagre-company', -1), workShot('jewish-bride', 1), workShot('syndics', -1),
       roomShot('vermeer', false), workShot('milkmaid', 1), workShot('little-street', -1), workShot('woman-reading-letter', 1),
       roomShot('gouden', false), workShot('winter-landscape', 1), workShot('merry-family', -1), workShot('windmill', 1),
       watchShot(), workShot('night-watch', 1), innerShot('winter-landscape')].filter(Boolean); }
@@ -100,6 +104,7 @@
     if (G.isInside()) G.leaveInside(true); if (s.kind === 'inner') { s.cam = G.enterInsideNow(s.w); if (window.Sound) Sound.whoosh(); }
     if (s.kind === 'work') { session = Painter.create(s.w, s.w.img, 600); G.setWorkCanvas(s.w, session.canvas); }
     ck.textContent = s.kicker; ct.textContent = s.title; cs.textContent = s.sub; card.classList.toggle('room', s.kind === 'room'); }
+  Film.playOnly = function (list) { only = list; Film.play(); };
   Film.play = function () { if (Film.playing || !G.ready) return; if (G.inspecting()) G.inspect(null); shots = plan(); if (!shots.length) return; saved = Object.assign({}, G.cam); Sound.start(); Sound.score(true); Film.playing = G.film = true; document.body.classList.add('film'); G.setFade(0); begin(0); };
   Film.stop = function () { if (!Film.playing) return; Film.playing = G.film = false; Sound.score(false); if (G.isInside()) G.leaveInside(true); document.body.classList.remove('film'); card.classList.remove('show'); if (window.Sound) Sound.brush(0);
     if (session) { G.setImage(session.work, session.work.img); session = null; } const c = G.cam; c.eye = 1.65; c.fov = 1.05; c.pitch = clamp(c.pitch, -0.3, 0.5);

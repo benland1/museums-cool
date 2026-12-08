@@ -93,7 +93,11 @@
   function innerShot(id) { const w = WORKS.find(q => q.id === id); if (!G.canEnter(w)) return null; return { kind: 'inner', dur: 15, w, kicker: 'Inside the painting', title: w.title, sub: 'The canvas rebuilt in depth from the picture itself' }; }
   function venusShot() { if (!G.venusReady) return null; const V = VENUS;
     return { kind: 'statue', dur: 12, a: { x: -58.5, z: 45.4, eye: 1.6, fov: 0.95 }, b: { x: -73.6, z: 46.9, eye: 1.62, fov: 0.62 }, target: [V.x, V.floor + V.deck + 1.5, V.z], kicker: 'Salle de la V\u00e9nus de Milo, room 345', title: V.title, sub: `${V.date}. ${V.medium}. ${V.found}.` }; }
-  function plan() { return [statueShot(), roomShot('galerie', false), venusShot(), workShot('virgin-of-the-rocks', 1), workShot('belle-jardiniere', -1), workShot('castiglione', 1), workShot('death-of-the-virgin', -1),
+  /* Film.playOnly(['room:etats', 'work:mona-lisa:-1', 'inner:raft-of-the-medusa', 'special:victory']) plays just those shots (used to record short clips). */
+  let only = null; const SPECIAL = { victory: statueShot, venus: venusShot };
+  function pick(k) { const [kind, id, x] = String(k).split(':'); if (kind === 'room') return roomShot(id, x === 'flip'); if (kind === 'work') return workShot(id, +x || 1);
+    if (kind === 'inner') return innerShot(id); if (kind === 'special' && SPECIAL[id]) return SPECIAL[id](); return null; }
+  function plan() { if (only) { const o = only; only = null; return o.map(pick).filter(Boolean); } return [statueShot(), roomShot('galerie', false), venusShot(), workShot('virgin-of-the-rocks', 1), workShot('belle-jardiniere', -1), workShot('castiglione', 1), workShot('death-of-the-virgin', -1),
       roomShot('etats', true), workShot('wedding-at-cana', 1), workShot('mona-lisa', -1),
       roomShot('daru', true), workShot('coronation-of-napoleon', 1), workShot('oath-of-the-horatii', -1), workShot('grande-odalisque', 1), roomShot('mollien', false), workShot('liberty-leading-the-people', 1), workShot('death-of-sardanapalus', -1),
       workShot('raft-of-the-medusa', -1), innerShot('raft-of-the-medusa')].filter(Boolean); }
@@ -101,6 +105,7 @@
     if (G.isInside()) G.leaveInside(true); if (s.kind === 'inner') { s.cam = G.enterInsideNow(s.w); if (window.Sound) Sound.whoosh(); }
     if (s.kind === 'work') { session = Painter.create(s.w, s.w.img, 600); G.setWorkCanvas(s.w, session.canvas); }
     ck.textContent = s.kicker; ct.textContent = s.title; cs.textContent = s.sub; card.classList.toggle('room', s.kind === 'room'); }
+  Film.playOnly = function (list) { only = list; Film.play(); };
   Film.play = function () { if (Film.playing || !G.ready) return; if (G.inspecting()) G.inspect(null); shots = plan(); if (!shots.length) return; saved = Object.assign({}, G.cam); Sound.start(); Sound.score(true); Film.playing = G.film = true; document.body.classList.add('film'); G.setFade(0); begin(0); };
   Film.stop = function () { if (!Film.playing) return; Film.playing = G.film = false; Sound.score(false); if (G.isInside()) G.leaveInside(true); document.body.classList.remove('film'); card.classList.remove('show'); if (window.Sound) Sound.brush(0);
     if (session) { G.setImage(session.work, session.work.img); session = null; } const c = G.cam; c.eye = 1.65; c.fov = 1.05; c.pitch = clamp(c.pitch, -0.3, 0.5);

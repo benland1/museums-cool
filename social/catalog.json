@@ -1,0 +1,287 @@
+{
+ "_about": "Every clip the daily job can make: each is a screen recording of museums.cool's own film (social/scenes.py). 'order' is the posting rotation; a clip is used once per pass. The first pass uses hook A, a second pass hook B.",
+ "site": "museums.cool",
+ "base_tags": [
+  "#art",
+  "#arthistory",
+  "#museum",
+  "#painting"
+ ],
+ "cta": "Walk through it yourself, free in your browser: museums.cool",
+ "order": [
+  "mona-lisa",
+  "starry-night",
+  "night-watch",
+  "winged-victory",
+  "poppies",
+  "milkmaid",
+  "raft-medusa",
+  "orsay-nave",
+  "winter",
+  "liberty",
+  "van-gogh",
+  "honour",
+  "napoleon",
+  "moulin",
+  "night-watch-inside",
+  "venus-cana"
+ ],
+ "clips": {
+  "mona-lisa": {
+   "spec": {
+    "type": "screen",
+    "scene": "mona-lisa"
+   },
+   "hooks": [
+    "Step inside the Mona Lisa",
+    "Watch the Mona Lisa being painted"
+   ],
+   "caption": "Leonardo da Vinci's Mona Lisa, painted on a poplar panel between about 1503 and 1519. Here it is repainted stroke by stroke on the wall of the Salle des États, then the camera steps inside it.",
+   "tags": [
+    "#monalisa",
+    "#leonardodavinci",
+    "#louvre"
+   ]
+  },
+  "raft-medusa": {
+   "spec": {
+    "type": "screen",
+    "scene": "raft-medusa"
+   },
+   "hooks": [
+    "Walk into the Raft of the Medusa",
+    "Painted from a real shipwreck"
+   ],
+   "caption": "Théodore Géricault's Raft of the Medusa (1818-19), about 4.9 by 7.2 metres, painted from the wreck of the French frigate Méduse in 1816.",
+   "tags": [
+    "#gericault",
+    "#raftofthemedusa",
+    "#louvre"
+   ]
+  },
+  "winged-victory": {
+   "spec": {
+    "type": "screen",
+    "scene": "winged-victory"
+   },
+   "hooks": [
+    "The Winged Victory, 2,200 years old",
+    "The top of the Louvre's grand staircase"
+   ],
+   "caption": "The Winged Victory of Samothrace, carved in marble around 190 BC and found on the island of Samothrace in 1863, at the top of the Daru staircase. Then a glide down the Grande Galerie.",
+   "tags": [
+    "#wingedvictory",
+    "#sculpture",
+    "#louvre"
+   ]
+  },
+  "liberty": {
+   "spec": {
+    "type": "screen",
+    "scene": "liberty"
+   },
+   "hooks": [
+    "Watch Liberty Leading the People being painted",
+    "Paris, 1830, brushstroke by brushstroke"
+   ],
+   "caption": "Eugène Delacroix painted Liberty Leading the People in 1830, the year of the July Revolution in Paris.",
+   "tags": [
+    "#delacroix",
+    "#libertyleadingthepeople",
+    "#louvre"
+   ]
+  },
+  "napoleon": {
+   "spec": {
+    "type": "screen",
+    "scene": "napoleon"
+   },
+   "hooks": [
+    "This painting is almost 10 metres wide",
+    "Napoleon crowns himself, again"
+   ],
+   "caption": "Jacques-Louis David's Coronation of Napoleon (1805-07), about 6.2 by 9.8 metres, one of the largest paintings in the Louvre.",
+   "tags": [
+    "#jacqueslouisdavid",
+    "#napoleon",
+    "#louvre"
+   ]
+  },
+  "venus-cana": {
+   "spec": {
+    "type": "screen",
+    "scene": "venus-cana"
+   },
+   "hooks": [
+    "The Venus de Milo, then the Louvre's biggest painting",
+    "Two of the Louvre's giants"
+   ],
+   "caption": "The Venus de Milo, carved around 150-125 BC and found on the island of Milos in 1820. Then Veronese's Wedding Feast at Cana (1562-63), the largest painting in the Louvre.",
+   "tags": [
+    "#venusdemilo",
+    "#veronese",
+    "#louvre"
+   ]
+  },
+  "orsay-nave": {
+   "spec": {
+    "type": "screen",
+    "scene": "orsay-nave"
+   },
+   "hooks": [
+    "A Paris railway station, turned into a museum",
+    "Behind the Musée d'Orsay's giant clock"
+   ],
+   "caption": "The Musée d'Orsay opened in 1986 inside the Gare d'Orsay, a railway station built for the 1900 World's Fair. Its great clock looks out over the Seine.",
+   "tags": [
+    "#museedorsay",
+    "#paris",
+    "#architecture"
+   ]
+  },
+  "starry-night": {
+   "spec": {
+    "type": "screen",
+    "scene": "starry-night"
+   },
+   "hooks": [
+    "Step inside Van Gogh's Starry Night",
+    "Van Gogh's other Starry Night"
+   ],
+   "caption": "Vincent van Gogh painted Starry Night over the Rhône in Arles in September 1888, the year before The Starry Night.",
+   "tags": [
+    "#vangogh",
+    "#starrynight",
+    "#museedorsay"
+   ]
+  },
+  "poppies": {
+   "spec": {
+    "type": "screen",
+    "scene": "poppies"
+   },
+   "hooks": [
+    "Watch Monet paint the Poppies",
+    "The painting that helped start Impressionism"
+   ],
+   "caption": "Claude Monet painted Poppies near Argenteuil in 1873 and showed it at the first Impressionist exhibition in 1874.",
+   "tags": [
+    "#monet",
+    "#impressionism",
+    "#museedorsay"
+   ]
+  },
+  "van-gogh": {
+   "spec": {
+    "type": "screen",
+    "scene": "van-gogh"
+   },
+   "hooks": [
+    "Van Gogh, brushstroke by brushstroke",
+    "Look at the background swirl"
+   ],
+   "caption": "Van Gogh painted this self-portrait in Saint-Rémy-de-Provence in 1889, the background swirling like the sky of The Starry Night.",
+   "tags": [
+    "#vangogh",
+    "#selfportrait",
+    "#museedorsay"
+   ]
+  },
+  "moulin": {
+   "spec": {
+    "type": "screen",
+    "scene": "moulin"
+   },
+   "hooks": [
+    "Step into a Paris dance, 1876",
+    "Sunday afternoon in Montmartre"
+   ],
+   "caption": "Pierre-Auguste Renoir's Bal du moulin de la Galette (1876): a Sunday afternoon dance in Montmartre, Paris.",
+   "tags": [
+    "#renoir",
+    "#impressionism",
+    "#museedorsay"
+   ]
+  },
+  "night-watch": {
+   "spec": {
+    "type": "screen",
+    "scene": "night-watch"
+   },
+   "hooks": [
+    "The Night Watch, at its real size",
+    "Rembrandt's masterpiece, up close"
+   ],
+   "caption": "Rembrandt finished The Night Watch in 1642. It is about 3.6 by 4.4 metres and hangs in its own gallery at the Rijksmuseum in Amsterdam.",
+   "tags": [
+    "#rembrandt",
+    "#nightwatch",
+    "#rijksmuseum"
+   ]
+  },
+  "milkmaid": {
+   "spec": {
+    "type": "screen",
+    "scene": "milkmaid"
+   },
+   "hooks": [
+    "Watch Vermeer paint The Milkmaid",
+    "Vermeer's quietest masterpiece"
+   ],
+   "caption": "Johannes Vermeer painted The Milkmaid around 1658-59.",
+   "tags": [
+    "#vermeer",
+    "#themilkmaid",
+    "#rijksmuseum"
+   ]
+  },
+  "winter": {
+   "spec": {
+    "type": "screen",
+    "scene": "winter"
+   },
+   "hooks": [
+    "Step inside a Dutch winter, 1608",
+    "Ice skating, 400 years ago"
+   ],
+   "caption": "Hendrick Avercamp's Winter Landscape with Ice Skaters, painted around 1608, during the Little Ice Age.",
+   "tags": [
+    "#avercamp",
+    "#dutchgoldenage",
+    "#rijksmuseum"
+   ]
+  },
+  "honour": {
+   "spec": {
+    "type": "screen",
+    "scene": "honour"
+   },
+   "hooks": [
+    "The Rijksmuseum's Gallery of Honour",
+    "The heart of the Dutch Golden Age"
+   ],
+   "caption": "The Rijksmuseum's Gallery of Honour, lined with masterpieces of the Dutch Golden Age, and Rembrandt's The Jewish Bride (about 1665-69).",
+   "tags": [
+    "#rijksmuseum",
+    "#rembrandt",
+    "#amsterdam"
+   ]
+  },
+  "night-watch-inside": {
+   "spec": {
+    "type": "screen",
+    "scene": "night-watch-inside"
+   },
+   "hooks": [
+    "Step inside The Night Watch",
+    "Walk among Rembrandt's militia"
+   ],
+   "caption": "Step inside Rembrandt's The Night Watch (1642), the militia company of Captain Frans Banninck Cocq.",
+   "tags": [
+    "#rembrandt",
+    "#nightwatch",
+    "#rijksmuseum"
+   ]
+  }
+ }
+}
