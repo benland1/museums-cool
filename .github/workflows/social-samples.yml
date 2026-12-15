@@ -9,6 +9,10 @@ on:
       scenes:
         description: "Scene names, comma-separated (blank = all)"
         default: ""
+      covers_only:
+        description: "Only make the profile-grid cover stills"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -58,6 +62,12 @@ jobs:
         run: |
           python3 -m http.server 8770 >/dev/null 2>&1 &
           sleep 2
+          if [ "${{ inputs.covers_only }}" = "true" ]; then
+            python3 social/screen.py --scene "${{ matrix.scene }}" --cover-only --out "cover_${{ matrix.scene }}.jpg" \
+              --site http://127.0.0.1:8770
+            gh release upload social-samples "cover_${{ matrix.scene }}.jpg" -R "${{ github.repository }}" --clobber
+            exit 0
+          fi
           python3 social/screen.py --scene "${{ matrix.scene }}" --out "sample_${{ matrix.scene }}.mp4" \
             --site http://127.0.0.1:8770
           D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "sample_${{ matrix.scene }}.mp4")

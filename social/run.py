@@ -75,17 +75,60 @@ def pick(cat, q, skip):
     return cid, uses.get(cid, 0)
 
 
+def add_cover(it, cover_path, scene):
+    """Upload a cover still and record it on the queue item (cover_url for Instagram, cover_ms for TikTok)."""
+    sh("gh", "release", "upload", TAG, cover_path, "-R", REPO, "--clobber")
+    name = os.path.basename(cover_path)
+    c = screen.SCENES.COVERS[scene]
+    it.update(cover_file=name, cover_url=f"https://github.com/{REPO}/releases/download/{TAG}/{name}",
+              cover_ms=int(round(float(c["t"]) * 1000)), cover_label=c["label"])
+
+
+def backfill_covers(q, cat, work, site, today):
+    """Give clips already in the queue (not yet posted) a cover still if they have none."""
+    done = []
+    for it in q["items"]:
+        if it["date"] < today.isoformat() or it.get("cover_url") or not it.get("file"):
+            continue
+        scene = cat["clips"].get(it["id"], {}).get("spec", {}).get("scene")
+        if not scene or not screen.SCENES.COVERS.get(scene):
+            continue
+        out = os.path.join(work, it["file"].rsplit(".", 1)[0] + ".jpg")
+        try:
+            screen.render(scene, None, site, cover_out=out, cover_only=True)
+            if not os.path.exists(out) or os.path.getsize(out) < 10_000:
+                raise RuntimeError("cover still missing or too small")
+            add_cover(it, out, scene)
+            done.append(f"{it['date']}: {it['id']}")
+        except BaseException as e:
+            if isinstance(e, KeyboardInterrupt):
+                raise
+            traceback.print_exc()
+    if done:
+        save_queue(q, work, cat)
+    return done
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=3, help="how many days ahead to keep ready, counting today")
     ap.add_argument("--max-renders", type=int, default=3)
     ap.add_argument("--clip", help="force this clip id for the first missing date")
     ap.add_argument("--work", default=os.path.join(ROOT, ".social-work"))
+    ap.add_argument("--redate-from", help="give the queued clips consecutive dates from this day (YYYY-MM-DD), in queue order; "
+                                          "only for clips that have not been posted")
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     cat = json.load(open(os.path.join(HERE, "catalog.json")))
     q = load_queue(a.work)
     today = datetime.datetime.now(TZ).date()
+    if a.redate_from:
+        d0 = datetime.date.fromisoformat(a.redate_from)
+        live = [i for i in sorted(q["items"], key=lambda x: x["date"]) if i.get("file")]
+        for k, it in enumerate(live):
+            it["date"] = (d0 + datetime.timedelta(days=k)).isoformat()
+        save_queue(q, a.work, cat)
+        print("re-dated:", [(i["date"], i["id"]) for i in live], flush=True)
     have = {i["date"] for i in q["items"]}
     start = cat.get("start", "")                     # no clips before the first posting day
     missing = [d for d in ((today + datetime.timedelta(days=k)).isoformat() for k in range(a.days))
@@ -93,6 +136,9 @@ def main():
     print(f"today {today} · ready {sorted(d for d in have if d >= today.isoformat())} · to render {missing}", flush=True)
     site = serve()
     made, errors = [], []
+    covered = backfill_covers(q, cat, a.work, site, today)
+    if covered:
+        print(f"covers added: {covered}", flush=True)
     for date in missing[: a.max_renders]:
         skip, done = set(), False
         for attempt in range(3):                      # a clip that will not render is skipped for the next one
@@ -106,7 +152,9 @@ def main():
             out = os.path.join(a.work, name)
             try:
                 t0 = time.time()
-                meta = screen.render(spec["scene"], out, site, hook=hook)
+                cover = out.rsplit(".", 1)[0] + ".jpg"
+                meta = screen.render(spec["scene"], out, site, hook=hook,
+                                     cover_out=cover if screen.SCENES.COVERS.get(spec["scene"]) else None)
                 if not (12 <= meta["seconds"] <= 46):
                     raise RuntimeError(f"clip is {meta['seconds']}s, outside 12–46 s")
                 if meta["bytes"] < 400_000:
@@ -120,6 +168,11 @@ def main():
                     "seconds": meta["seconds"], "bytes": meta["bytes"], "use": n_used + 1,
                     "rendered_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                     "render_minutes": round((time.time() - t0) / 60, 1)})
+                if meta.get("cover"):
+                    try:
+                        add_cover(q["items"][-1], meta["cover"], spec["scene"])
+                    except Exception:
+                        traceback.print_exc()       # the clip still posts, with the default cover
                 save_queue(q, a.work, cat)
                 made.append(f"{date}: {cid} ({meta['seconds']}s)")
                 done = True
@@ -139,6 +192,9 @@ def main():
         if it["date"] < cutoff and it.get("file"):
             sh("gh", "release", "delete-asset", TAG, it["file"], "-R", REPO, "-y", check=False)
             it["file"] = None; it["url"] = None
+        if it["date"] < cutoff and it.get("cover_file"):
+            sh("gh", "release", "delete-asset", TAG, it["cover_file"], "-R", REPO, "-y", check=False)
+            it["cover_file"] = None; it["cover_url"] = None
     save_queue(q, a.work, cat)
     summary = ["## museums.cool social clips", "", f"Rendered: {made or 'nothing needed'}", f"Problems: {errors or 'none'}",
                f"Catalogue: {q['catalog']['never_used']} of {q['catalog']['total']} clips not yet used"]

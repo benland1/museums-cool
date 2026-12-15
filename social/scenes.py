@@ -62,6 +62,53 @@ SCENES = {
 }
 
 
+# Profile-grid covers: title (and artist) per clip. The moment is worked out from the shots:
+# the last second of the first painting shot (fully painted, framed), else the middle of the first set piece.
+TITLES = {
+    "mona-lisa": ("MONA LISA", "Leonardo da Vinci · Louvre"),
+    "raft-medusa": ("THE RAFT OF THE MEDUSA", "Géricault · Louvre"),
+    "winged-victory": ("WINGED VICTORY", "Samothrace · Louvre"),
+    "liberty": ("LIBERTY LEADING THE PEOPLE", "Delacroix · Louvre"),
+    "napoleon": ("THE CORONATION OF NAPOLEON", "David · Louvre"),
+    "venus-cana": ("VENUS DE MILO", "Louvre", 7.6),
+    "orsay-nave": ("MUSÉE D'ORSAY", "Paris"),
+    "starry-night": ("STARRY NIGHT", "Van Gogh · Orsay"),
+    "poppies": ("POPPIES", "Monet · Orsay"),
+    "van-gogh": ("SELF-PORTRAIT", "Van Gogh · Orsay"),
+    "moulin": ("BAL DU MOULIN DE LA GALETTE", "Renoir · Orsay"),
+    "night-watch": ("THE NIGHT WATCH", "Rembrandt · Rijksmuseum"),
+    "milkmaid": ("THE MILKMAID", "Vermeer · Rijksmuseum"),
+    "winter": ("WINTER LANDSCAPE", "Avercamp · Rijksmuseum"),
+    "honour": ("GALLERY OF HONOUR", "Rijksmuseum", 8.6),
+    "night-watch-inside": ("INSIDE THE NIGHT WATCH", "Rembrandt · Rijksmuseum"),
+}
+
+
+def cover(name):
+    sc = SCENES.get(name)
+    if not sc or name not in TITLES:
+        return None
+    shots = sc["steps"][-1][2]
+    t, pick = LEAD, None
+    for sh in shots:
+        k = sh.split(":")
+        n = LEN.get(f"{k[0]}:{k[1]}", LEN.get(k[0], 12))
+        if k[0] == "work":
+            pick = t + n - 1.0; break
+        if k[0] == "special" and pick is None:
+            pick = t + n * 0.5
+        t += n
+    if pick is None:
+        pick = LEAD + 5
+    title, sub = TITLES[name][:2]
+    if len(TITLES[name]) > 2:
+        pick = TITLES[name][2]
+    return {"t": round(pick, 2), "label": title, "sub": sub}
+
+
+COVERS = {k: cover(k) for k in SCENES}
+
+
 def get(name):
     if name not in SCENES:
         raise SystemExit(f"no scene called {name!r}; have: {', '.join(SCENES)}")

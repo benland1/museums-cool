@@ -19,6 +19,9 @@ on:
       clip:
         description: "Force a clip id from social/catalog.json (optional)"
         default: ""
+      redate_from:
+        description: "Re-date the queued (unposted) clips to run daily from this date, YYYY-MM-DD (optional)"
+        default: ""
 
 permissions:
   contents: write
@@ -47,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python social/run.py --days "${{ inputs.days || '3' }}" --max-renders "${{ inputs.max_renders || '3' }}" ${{ inputs.clip && format('--clip {0}', inputs.clip) || '' }}
+          python social/run.py --days "${{ inputs.days || '3' }}" --max-renders "${{ inputs.max_renders || '3' }}" ${{ inputs.clip && format('--clip {0}', inputs.clip) || '' }} ${{ inputs.redate_from && format('--redate-from {0}', inputs.redate_from) || '' }}
       - name: Keep the schedule alive
         if: always()
         env:

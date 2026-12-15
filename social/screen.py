@@ -45,10 +45,21 @@ OVERLAY_JS = r"""
   #__ov .end i{font:400 14px/1.3 Georgia,serif;font-style:italic;color:rgba(230,205,160,.85)}
   #__ov .end u{text-decoration:none;font:600 10px/1 sans-serif;color:rgba(210,180,130,.75);letter-spacing:.3em;margin-top:18px}
   body.film .bars{height:0!important}
-  #stick,#help{visibility:hidden!important}`;
+  #stick,#help{visibility:hidden!important}
+  #__ov .cov{position:absolute;left:0;right:0;bottom:112px;display:none;flex-direction:column;align-items:center;gap:7px;
+    padding:80px 20px 14px;background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(8,5,2,.62) 55%,rgba(0,0,0,0))}
+  #__ov .cov b{font:400 27px/1.15 Georgia,"Times New Roman",serif;color:#f6ecd8;text-align:center;letter-spacing:.07em;
+    text-shadow:0 2px 4px rgba(0,0,0,.9),0 0 22px rgba(0,0,0,.8)}
+  #__ov .cov i{font:400 13px/1.2 Georgia,serif;font-style:italic;color:rgba(236,214,172,.95);text-shadow:0 1px 3px rgba(0,0,0,.9)}
+  #__ov .cov u{text-decoration:none;font:600 9px/1 sans-serif;color:rgba(222,192,140,.9);letter-spacing:.32em;margin-top:4px;
+    text-shadow:0 1px 3px rgba(0,0,0,.9)}
+  #__ov.cover .cov{display:flex} #__ov.cover .hook,#__ov.cover .tap,#__ov.cover .end{display:none}
+  body.__cover *{visibility:hidden!important}
+  body.__cover canvas,body.__cover #__ov,body.__cover #__ov *{visibility:visible!important}`;
   document.head.appendChild(css);
   const ov = document.createElement('div'); ov.id = '__ov';
   ov.innerHTML = '<div class="hook"></div><div class="tap"></div>' +
+    '<div class="cov"><b></b><i></i><u>MUSEUMS.COOL</u></div>' +
     '<div class="end"><b>museums.cool</b><i>the world\'s great museums, in your browser</i><u>FREE · NO DOWNLOAD</u></div>';
   document.body.appendChild(ov);
   window.__ov = (s) => {
@@ -60,6 +71,11 @@ OVERLAY_JS = r"""
       t.style.transform = `scale(${0.72 + Math.min(1, k / 0.35) * 0.55})`; }
     else t.style.opacity = 0;
     e.style.opacity = s.end || 0;
+  };
+  window.__cover = (c) => {
+    ov.classList.toggle('cover', !!c);
+    document.body.classList.toggle('__cover', !!c);
+    if (c) { ov.querySelector('.cov b').textContent = c.label || ''; ov.querySelector('.cov i').textContent = c.sub || ''; }
   };
 })();
 """
@@ -81,8 +97,13 @@ ACT_JS = r"""
 """
 
 
-def render(name, out, site, hook=None):
+def render(name, out, site, hook=None, cover_out=None, cover_only=False):
+    """Record a scene to `out`. With cover_out, also save its cover still (scenes.COVERS) there;
+    with cover_only, stop once the cover is taken and make no video."""
     sc = dict(SCENES.get(name))
+    cov = SCENES.COVERS.get(name) if cover_out else None
+    if cover_only and not cov:
+        raise SystemExit(f"scene {name!r} has no cover")
     if hook:
         sc["hook"] = hook
     dur = float(sc["dur"])
@@ -124,7 +145,7 @@ def render(name, out, site, hook=None):
             pg.evaluate("()=>window.__VC.step(1000/30)")
             pg.wait_for_timeout(150)
         cdp = ctx.new_cdp_session(pg)
-        ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS),
+        ff = None if cover_only else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS),
                                "-c:v", "mjpeg", "-i", "-", "-vf", "scale=1080:1920:flags=lanczos,setsar=1",
                                "-c:v", "libx264", "-preset", "medium", "-crf", "20",
                                "-pix_fmt", "yuv420p", "-r", str(FPS), "-movflags", "+faststart", silent],
@@ -155,11 +176,29 @@ def render(name, out, site, hook=None):
             if tap and t - tap["t0"] < 0.6:
                 st["tap"] = {"x": tap["x"], "y": tap["y"], "age": t - tap["t0"]}
             pg.evaluate("(s)=>window.__ov(s)", st)
+            if cov and t + 1e-6 >= float(cov["t"]):
+                pg.evaluate("(c)=>window.__cover(c)", cov)
+                pg.wait_for_timeout(60)
+                still = cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 94, "fromSurface": True,
+                                                            "clip": {"x": 0, "y": 0, "width": VW, "height": VH, "scale": DPR}})
+                with open(cover_out, "wb") as fh:
+                    fh.write(base64.b64decode(still["data"]))
+                pg.evaluate("()=>window.__cover(null)")
+                log(f"cover at {t:.2f}s -> {cover_out}")
+                cov = None
+                if cover_only:
+                    break
+            if cover_only:
+                n += 1
+                continue
             shot = cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 92, "fromSurface": True})
             ff.stdin.write(base64.b64decode(shot["data"]))
             n += 1
             if n % 150 == 0:
                 log(f"frame {n}/{frames} ({t:.1f}s) {n / (time.time() - t_wall):.2f} fps")
+        if cover_only:
+            br.close()
+            return {"cover": cover_out}
         ff.stdin.close()
         if ff.wait() != 0:
             raise SystemExit("ffmpeg (video) failed")
@@ -176,7 +215,8 @@ def render(name, out, site, hook=None):
            "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", out]
     if subprocess.run(cmd).returncode != 0:
         raise SystemExit("ffmpeg (mux) failed")
-    meta = {"frames": n, "seconds": round(length, 2), "music": music, "bytes": os.path.getsize(out), "errors": errs[:4]}
+    meta = {"frames": n, "seconds": round(length, 2), "music": music, "bytes": os.path.getsize(out), "errors": errs[:4],
+            "cover": cover_out if cover_out and os.path.exists(cover_out) else None}
     log("done", json.dumps(meta)[:300])
     return meta
 
@@ -187,7 +227,12 @@ if __name__ == "__main__":
     ap.add_argument("--out", required=True)
     ap.add_argument("--site", default="http://127.0.0.1:8770")
     ap.add_argument("--dur", type=float, help="cut the scene short (for tests)")
+    ap.add_argument("--cover", help="also save the cover still here")
+    ap.add_argument("--cover-only", action="store_true", help="only make the cover still (written to --out)")
     a = ap.parse_args()
     if a.dur:
         SCENES.get(a.scene)["dur"] = a.dur
-    render(a.scene, a.out, a.site)
+    if a.cover_only:
+        render(a.scene, None, a.site, cover_out=a.out, cover_only=True)
+    else:
+        render(a.scene, a.out, a.site, cover_out=a.cover)
