@@ -1,0 +1,30 @@
+name: Social load
+
+# Puts finished, approved reels into the posting queue. The films, covers and reels.json come from a temporary branch.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch holding reels.json, the mp4s and the covers"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: social-clips
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+          path: .reels
+      - run: pip install -q playwright==1.49.1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 social/load_reels.py .reels

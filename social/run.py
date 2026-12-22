@@ -133,6 +133,8 @@ def main():
     start = cat.get("start", "")                     # no clips before the first posting day
     missing = [d for d in ((today + datetime.timedelta(days=k)).isoformat() for k in range(a.days))
                if d not in have and d >= start]
+    if cat.get("paused"):                            # old-style clips are off; reels are added by social-load.yml
+        missing = []
     print(f"today {today} · ready {sorted(d for d in have if d >= today.isoformat())} · to render {missing}", flush=True)
     site = serve()
     made, errors = [], []
