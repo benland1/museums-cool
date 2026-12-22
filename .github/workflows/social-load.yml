@@ -24,6 +24,9 @@ jobs:
         with:
           ref: ${{ inputs.branch }}
           path: .reels
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: pip install -q playwright==1.49.1
       - env:
           GH_TOKEN: ${{ github.token }}
